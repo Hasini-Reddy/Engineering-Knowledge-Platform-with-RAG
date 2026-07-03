@@ -1,0 +1,52 @@
+[
+  {
+    "chunk_id": "flight_control_manual-1",
+    "source": "flight_control_manual.txt",
+    "text": "Flight Control Support Manual"
+  },
+  {
+    "chunk_id": "flight_control_manual-2",
+    "source": "flight_control_manual.txt",
+    "text": "Section 1. Disturbance Response Review Short-duration pitch oscillations immediately following turbulence should be assessed against vertical acceleration and wind disturbance markers before assigning the event to control-law instability. If the oscillation decays within three to five cycles and actuator response remains synchronized with commanded deflection, the event is more likely disturbance-driven than"
+  },
+  {
+    "chunk_id": "flight_control_manual-3",
+    "source": "flight_control_manual.txt",
+    "text": "controller-driven."
+  },
+  {
+    "chunk_id": "flight_control_manual-4",
+    "source": "flight_control_manual.txt",
+    "text": "Section 2. Controller Response Lag Repeated delay between pitch command input and measured actuator deflection can indicate controller lag, actuator saturation, or signal conditioning latency. Engineers should compare command timing, actuator deflection timing, and rate limit events. If lag exceeds established thresholds across multiple windows without corresponding turbulence spikes, the event should be escalated"
+  },
+  {
+    "chunk_id": "flight_control_manual-5",
+    "source": "flight_control_manual.txt",
+    "text": "for root-cause review.\n\nSection 3. Validation Guidance\nAll AI-generated summaries must be validated against engineering standards, event traces, and historical maintenance records before use in formal reporting."
+  },
+  {
+    "chunk_id": "incident_review_notes-1",
+    "source": "incident_review_notes.txt",
+    "text": "Incident Review Notes - Pitch Response\n\nEvent IR-204:\nFlight segment review showed transient oscillation after moderate turbulence. Vertical acceleration increased sharply during the same interval, while actuator response remained aligned with command signals. Team conclusion: turbulence was the primary disturbance source."
+  },
+  {
+    "chunk_id": "incident_review_notes-2",
+    "source": "incident_review_notes.txt",
+    "text": "Event IR-219:\nRepeated delayed pitch response was observed during autopilot correction. Commanded pitch changed before actuator deflection by approximately 0.6 seconds for several consecutive windows. No strong turbulence markers were present. Team conclusion: probable controller or actuator response lag requiring engineering follow-up."
+  },
+  {
+    "chunk_id": "incident_review_notes-3",
+    "source": "incident_review_notes.txt",
+    "text": "Event IR-225:\nMultiple roll deviations were initially classified as instability, but later review tied them to noisy sensor inputs. Data quality checks prevented an incorrect failure classification."
+  },
+  {
+    "chunk_id": "maintenance_discussion_log-1",
+    "source": "maintenance_discussion_log.txt",
+    "text": "Maintenance Discussion Log\n\nThread 11:\nEngineers requested a standard checklist for distinguishing turbulence-induced motion from control-law degradation. Recommended review signals include vertical acceleration peaks, decay rate of oscillation, and synchronization between command and actuator response."
+  },
+  {
+    "chunk_id": "maintenance_discussion_log-2",
+    "source": "maintenance_discussion_log.txt",
+    "text": "Thread 18:\nAnalysts proposed flagging actuator lag when command-to-response delay persists across repeated intervals and is not accompanied by environmental disturbance spikes.\n\nThread 24:\nThe reporting team asked for draft paragraph generation support so incident summaries can be written faster without losing source traceability."
+  }
+]

@@ -1,0 +1,10 @@
+Flight Control Support Manual
+
+Section 1. Disturbance Response Review
+Short-duration pitch oscillations immediately following turbulence should be assessed against vertical acceleration and wind disturbance markers before assigning the event to control-law instability. If the oscillation decays within three to five cycles and actuator response remains synchronized with commanded deflection, the event is more likely disturbance-driven than controller-driven.
+
+Section 2. Controller Response Lag
+Repeated delay between pitch command input and measured actuator deflection can indicate controller lag, actuator saturation, or signal conditioning latency. Engineers should compare command timing, actuator deflection timing, and rate limit events. If lag exceeds established thresholds across multiple windows without corresponding turbulence spikes, the event should be escalated for root-cause review.
+
+Section 3. Validation Guidance
+All AI-generated summaries must be validated against engineering standards, event traces, and historical maintenance records before use in formal reporting.

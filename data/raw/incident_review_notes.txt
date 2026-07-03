@@ -1,0 +1,10 @@
+Incident Review Notes - Pitch Response
+
+Event IR-204:
+Flight segment review showed transient oscillation after moderate turbulence. Vertical acceleration increased sharply during the same interval, while actuator response remained aligned with command signals. Team conclusion: turbulence was the primary disturbance source.
+
+Event IR-219:
+Repeated delayed pitch response was observed during autopilot correction. Commanded pitch changed before actuator deflection by approximately 0.6 seconds for several consecutive windows. No strong turbulence markers were present. Team conclusion: probable controller or actuator response lag requiring engineering follow-up.
+
+Event IR-225:
+Multiple roll deviations were initially classified as instability, but later review tied them to noisy sensor inputs. Data quality checks prevented an incorrect failure classification.

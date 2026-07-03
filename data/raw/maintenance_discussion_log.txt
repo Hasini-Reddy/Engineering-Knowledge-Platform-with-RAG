@@ -1,0 +1,10 @@
+Maintenance Discussion Log
+
+Thread 11:
+Engineers requested a standard checklist for distinguishing turbulence-induced motion from control-law degradation. Recommended review signals include vertical acceleration peaks, decay rate of oscillation, and synchronization between command and actuator response.
+
+Thread 18:
+Analysts proposed flagging actuator lag when command-to-response delay persists across repeated intervals and is not accompanied by environmental disturbance spikes.
+
+Thread 24:
+The reporting team asked for draft paragraph generation support so incident summaries can be written faster without losing source traceability.

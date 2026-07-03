@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Engineering Knowledge Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Engineering Knowledge Platform with RAG</p>
+        <h1>Ask technical questions against a source-grounded engineering corpus.</h1>
+        <p class="lede">
+          This local app ingests engineering notes, retrieves the best-matching passages, and drafts a grounded answer with citation traceability.
+        </p>
+      </div>
+      <div class="hero-panel">
+        <div class="status-card">
+          <span class="status-label">System Status</span>
+          <strong id="health-status">Checking...</strong>
+          <p id="corpus-summary">Loading document inventory.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="query-panel card">
+        <div class="section-heading">
+          <h2>Ask the assistant</h2>
+          <span class="mono-tag">/api/ask</span>
+        </div>
+        <form id="ask-form" class="ask-form">
+          <label for="question" class="field-label">Question</label>
+          <textarea id="question" name="question" rows="5" placeholder="What conditions indicate that oscillation is turbulence-driven rather than controller-driven?" required></textarea>
+
+          <div class="form-row">
+            <label for="top-k" class="field-label">Retrieved chunks</label>
+            <select id="top-k" name="top_k">
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+            </select>
+            <button type="submit" id="submit-button">Run retrieval</button>
+          </div>
+        </form>
+
+        <div class="suggestions">
+          <button class="suggestion-chip" data-question="What conditions indicate that oscillation is turbulence-driven rather than controller-driven?">Turbulence vs controller</button>
+          <button class="suggestion-chip" data-question="Which incident mentions delayed pitch response without turbulence markers?">Delayed pitch response</button>
+          <button class="suggestion-chip" data-question="What checklist items should analysts use for actuator lag review?">Actuator lag checklist</button>
+        </div>
+      </section>
+
+      <section class="results-grid">
+        <article class="card answer-card">
+          <div class="section-heading">
+            <h2>Draft answer</h2>
+            <span class="mono-tag">Grounded output</span>
+          </div>
+          <div id="answer-state" class="empty-state">
+            Run a query to see the generated answer and citations.
+          </div>
+          <div id="answer-content" class="hidden">
+            <p id="answer-text"></p>
+            <div>
+              <h3>Citations</h3>
+              <ul id="citations-list" class="citation-list"></ul>
+            </div>
+          </div>
+        </article>
+
+        <article class="card evidence-card">
+          <div class="section-heading">
+            <h2>Retrieved evidence</h2>
+            <span class="mono-tag">Top matching chunks</span>
+          </div>
+          <div id="evidence-list" class="evidence-list">
+            <div class="empty-state">Retrieved passages will appear here.</div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
