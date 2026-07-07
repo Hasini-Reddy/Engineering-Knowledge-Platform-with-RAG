@@ -8,6 +8,7 @@ from typing import Iterable
 
 
 RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw"
+UPLOADED_RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "uploaded_raw"
 PROCESSED_DIR = Path(__file__).resolve().parents[1] / "data" / "processed"
 CHUNK_FILE = PROCESSED_DIR / "chunks.json"
 
@@ -74,9 +75,12 @@ def split_into_chunks(text: str, source: str, chunk_size: int = 420, overlap: in
 
 def build_chunks() -> list[Chunk]:
     chunks: list[Chunk] = []
-    for file_path in sorted(RAW_DIR.glob("*.txt")):
-        text = file_path.read_text(encoding="utf-8")
-        chunks.extend(split_into_chunks(text, file_path.name))
+    for source_dir in (RAW_DIR, UPLOADED_RAW_DIR):
+        if not source_dir.exists():
+            continue
+        for file_path in sorted(source_dir.glob("*.txt")):
+            text = file_path.read_text(encoding="utf-8")
+            chunks.extend(split_into_chunks(text, file_path.name))
     return chunks
 
 

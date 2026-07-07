@@ -14,6 +14,7 @@ from rag_pipeline import EngineeringRAG
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 STATIC_DIR = PROJECT_ROOT / "static"
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
+UPLOADED_RAW_DIR = PROJECT_ROOT / "data" / "uploaded_raw"
 UPLOAD_DIR = PROJECT_ROOT / "data" / "uploads"
 
 
@@ -71,15 +72,22 @@ def _slugify_filename(name: str) -> str:
     return cleaned or "uploaded_document"
 
 
-def _write_unique_text_file(stem: str, text: str) -> Path:
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
-    candidate = RAW_DIR / f"{stem}.txt"
+def _write_uploaded_text_file(stem: str, text: str) -> Path:
+    UPLOADED_RAW_DIR.mkdir(parents=True, exist_ok=True)
+    candidate = UPLOADED_RAW_DIR / f"{stem}.txt"
     counter = 1
     while candidate.exists():
-        candidate = RAW_DIR / f"{stem}_{counter}.txt"
+        candidate = UPLOADED_RAW_DIR / f"{stem}_{counter}.txt"
         counter += 1
     candidate.write_text(text, encoding="utf-8")
     return candidate
+
+
+def _clear_directory(directory: Path, pattern: str) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    for file_path in directory.glob(pattern):
+        if file_path.is_file():
+            file_path.unlink()
 
 
 def _parse_uploaded_pdf(body: bytes, content_type: str) -> tuple[str, bytes]:
@@ -217,6 +225,10 @@ class RAGRequestHandler(BaseHTTPRequestHandler):
             _json_response(self, {"error": "Only PDF files are supported."}, status=HTTPStatus.BAD_REQUEST)
             return
 
+        # Keep the base corpus in data/raw untouched and refresh only the uploaded working set.
+        _clear_directory(UPLOAD_DIR, "*.pdf")
+        _clear_directory(UPLOADED_RAW_DIR, "*.txt")
+
         UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
         pdf_stem = _slugify_filename(filename)
         pdf_target = UPLOAD_DIR / f"{pdf_stem}.pdf"
@@ -229,7 +241,7 @@ class RAGRequestHandler(BaseHTTPRequestHandler):
 
         try:
             extracted_text = _extract_pdf_text(pdf_target)
-            txt_target = _write_unique_text_file(pdf_target.stem, extracted_text)
+            txt_target = _write_uploaded_text_file(pdf_target.stem, extracted_text)
             self.__class__.refresh_rag()
         except Exception as exc:
             _json_response(
@@ -243,7 +255,7 @@ class RAGRequestHandler(BaseHTTPRequestHandler):
         _json_response(
             self,
             {
-                "message": "PDF uploaded and indexed successfully.",
+                "message": "PDF uploaded and indexed successfully. Previous uploaded PDF data was refreshed.",
                 "pdf_file": pdf_target.name,
                 "text_file": txt_target.name,
                 "sources": sources,

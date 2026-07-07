@@ -50,6 +50,7 @@ It is especially relevant for AI engineering, applied ML, knowledge systems, aer
 - Generates grounded answers with citation metadata
 - Exposes backend APIs for health, corpus summary, and question answering
 - Supports direct PDF upload, text extraction, and corpus refresh
+- Replaces the previous uploaded PDF corpus on each new upload to avoid clutter
 - Includes a local frontend for querying and inspecting evidence
 - Runs a small evaluation set to measure retrieval hit rate
 
@@ -200,7 +201,7 @@ Behavior:
 
 - saves the uploaded PDF locally
 - extracts text from the PDF
-- writes the extracted text into the raw corpus
+- writes the extracted text into a temporary uploaded corpus
 - rebuilds the chunk index
 - refreshes the live RAG backend
 
