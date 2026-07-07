@@ -1,4 +1,8 @@
 const form = document.getElementById("ask-form");
+const uploadForm = document.getElementById("upload-form");
+const pdfInput = document.getElementById("pdf-file");
+const uploadButton = document.getElementById("upload-button");
+const uploadStatus = document.getElementById("upload-status");
 const questionInput = document.getElementById("question");
 const topKInput = document.getElementById("top-k");
 const submitButton = document.getElementById("submit-button");
@@ -27,6 +31,11 @@ async function loadStatus() {
     healthStatus.textContent = "Offline";
     corpusSummary.textContent = "Unable to reach the local backend. Start the server with `python app.py serve`.";
   }
+}
+
+function setUploadStatus(message, isError = false) {
+  uploadStatus.textContent = message;
+  uploadStatus.classList.toggle("error-state", isError);
 }
 
 function renderCitations(citations) {
@@ -107,6 +116,44 @@ async function submitQuestion(event) {
   }
 }
 
+async function uploadPdf(event) {
+  event.preventDefault();
+  const file = pdfInput.files[0];
+  if (!file) {
+    setUploadStatus("Choose a PDF file before uploading.", true);
+    return;
+  }
+
+  uploadButton.disabled = true;
+  uploadButton.textContent = "Uploading...";
+  setUploadStatus("Uploading PDF, extracting text, and rebuilding the corpus...");
+
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await fetch("/api/upload-pdf", {
+      method: "POST",
+      body: formData,
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      throw new Error(payload.error || "The PDF upload failed.");
+    }
+
+    setUploadStatus(
+      `${payload.message} Added ${payload.text_file} and rebuilt the corpus to ${payload.chunks} chunks.`
+    );
+    uploadForm.reset();
+    await loadStatus();
+  } catch (error) {
+    setUploadStatus(error.message || "Something went wrong while uploading the PDF.", true);
+  } finally {
+    uploadButton.disabled = false;
+    uploadButton.textContent = "Upload and index PDF";
+  }
+}
+
 suggestionButtons.forEach((button) => {
   button.addEventListener("click", () => {
     questionInput.value = button.dataset.question;
@@ -115,4 +162,5 @@ suggestionButtons.forEach((button) => {
 });
 
 form.addEventListener("submit", submitQuestion);
+uploadForm.addEventListener("submit", uploadPdf);
 loadStatus();

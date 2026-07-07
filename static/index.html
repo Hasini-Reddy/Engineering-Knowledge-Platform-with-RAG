@@ -29,6 +29,24 @@
     </header>
 
     <main class="workspace">
+      <section class="card upload-panel">
+        <div class="section-heading">
+          <h2>Upload PDF corpus</h2>
+          <span class="mono-tag">/api/upload-pdf</span>
+        </div>
+        <p class="panel-copy">
+          Upload a text-based PDF to extract its contents, convert it into corpus chunks, and immediately make it searchable in the RAG pipeline.
+        </p>
+        <form id="upload-form" class="upload-form">
+          <label for="pdf-file" class="field-label">PDF document</label>
+          <input id="pdf-file" name="file" type="file" accept="application/pdf" required>
+          <button type="submit" id="upload-button">Upload and index PDF</button>
+        </form>
+        <div id="upload-status" class="empty-state">
+          No PDF has been uploaded in this session.
+        </div>
+      </section>
+
       <section class="query-panel card">
         <div class="section-heading">
           <h2>Ask the assistant</h2>

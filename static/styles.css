@@ -113,6 +113,12 @@ body {
   gap: 24px;
 }
 
+.panel-copy {
+  margin: -4px 0 18px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
 .card {
   padding: 24px;
 }
@@ -140,6 +146,11 @@ body {
   gap: 14px;
 }
 
+.upload-form {
+  display: grid;
+  gap: 14px;
+}
+
 .field-label {
   font-size: 0.8rem;
   color: var(--muted);
@@ -148,12 +159,14 @@ body {
 
 textarea,
 select,
-button {
+button,
+input[type="file"] {
   font: inherit;
 }
 
 textarea,
-select {
+select,
+input[type="file"] {
   width: 100%;
   border: 1px solid rgba(16, 33, 43, 0.14);
   border-radius: 18px;
@@ -178,6 +191,10 @@ textarea {
 select {
   padding: 14px;
   height: 52px;
+}
+
+input[type="file"] {
+  padding: 14px;
 }
 
 button {
@@ -228,6 +245,10 @@ button:disabled {
   color: var(--muted);
   line-height: 1.7;
   padding: 8px 0;
+}
+
+.error-state {
+  color: #b03a22;
 }
 
 .hidden {

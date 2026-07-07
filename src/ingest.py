@@ -86,9 +86,14 @@ def save_chunks(chunks: list[Chunk]) -> None:
     CHUNK_FILE.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
-def main() -> None:
+def rebuild_corpus() -> list[Chunk]:
     chunks = build_chunks()
     save_chunks(chunks)
+    return chunks
+
+
+def main() -> None:
+    chunks = rebuild_corpus()
     print(f"Saved {len(chunks)} chunks to {CHUNK_FILE}")
 
 
