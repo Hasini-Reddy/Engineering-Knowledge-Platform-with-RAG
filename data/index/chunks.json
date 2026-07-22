@@ -1,0 +1,93 @@
+[
+  {
+    "chunk_id": "flight_control_manual-1",
+    "document_id": "flight_control_manual",
+    "source_filename": "flight_control_manual.txt",
+    "source_path": "C:\\Users\\KIIT0001\\Documents\\Codex\\2026-07-03\\https-ag-wd3-myworkdayjobs-com-en-2\\engineering-knowledge-rag\\data\\raw\\flight_control_manual.txt",
+    "source_type": "text",
+    "text": "Flight Control Support Manual\n\nSection 1. Disturbance Response Review\nShort-duration pitch oscillations immediately following turbulence should be assessed against vertical acceleration and wind disturbance markers before assigning the event to control-law instability. If the oscillation decays within three to five cycles and actuator response remains synchronized with commanded deflection, the event is more likely disturbance-driven than controller-driven.",
+    "page_number": null,
+    "chunk_index": 1,
+    "metadata": {
+      "is_uploaded": false
+    }
+  },
+  {
+    "chunk_id": "flight_control_manual-2",
+    "document_id": "flight_control_manual",
+    "source_filename": "flight_control_manual.txt",
+    "source_path": "C:\\Users\\KIIT0001\\Documents\\Codex\\2026-07-03\\https-ag-wd3-myworkdayjobs-com-en-2\\engineering-knowledge-rag\\data\\raw\\flight_control_manual.txt",
+    "source_type": "text",
+    "text": "onse remains synchronized with commanded deflection, the event is more likely disturbance-driven than controller-driven.\nSection 2. Controller Response Lag\nRepeated delay between pitch command input and measured actuator deflection can indicate controller lag, actuator saturation, or signal conditioning latency. Engineers should compare command timing, actuator deflection timing, and rate limit events. If lag exceeds established thresholds across multiple windows without corresponding turbulence spikes, the event should be escalated for root-cause review.",
+    "page_number": null,
+    "chunk_index": 2,
+    "metadata": {
+      "is_uploaded": false
+    }
+  },
+  {
+    "chunk_id": "flight_control_manual-3",
+    "document_id": "flight_control_manual",
+    "source_filename": "flight_control_manual.txt",
+    "source_path": "C:\\Users\\KIIT0001\\Documents\\Codex\\2026-07-03\\https-ag-wd3-myworkdayjobs-com-en-2\\engineering-knowledge-rag\\data\\raw\\flight_control_manual.txt",
+    "source_type": "text",
+    "text": "ds across multiple windows without corresponding turbulence spikes, the event should be escalated for root-cause review.\nSection 3. Validation Guidance\nAll AI-generated summaries must be validated against engineering standards, event traces, and historical maintenance records before use in formal reporting.",
+    "page_number": null,
+    "chunk_index": 3,
+    "metadata": {
+      "is_uploaded": false
+    }
+  },
+  {
+    "chunk_id": "incident_review_notes-1",
+    "document_id": "incident_review_notes",
+    "source_filename": "incident_review_notes.txt",
+    "source_path": "C:\\Users\\KIIT0001\\Documents\\Codex\\2026-07-03\\https-ag-wd3-myworkdayjobs-com-en-2\\engineering-knowledge-rag\\data\\raw\\incident_review_notes.txt",
+    "source_type": "text",
+    "text": "Incident Review Notes - Pitch Response\n\nEvent IR-204:\nFlight segment review showed transient oscillation after moderate turbulence. Vertical acceleration increased sharply during the same interval, while actuator response remained aligned with command signals. Team conclusion: turbulence was the primary disturbance source.",
+    "page_number": null,
+    "chunk_index": 1,
+    "metadata": {
+      "is_uploaded": false
+    }
+  },
+  {
+    "chunk_id": "incident_review_notes-2",
+    "document_id": "incident_review_notes",
+    "source_filename": "incident_review_notes.txt",
+    "source_path": "C:\\Users\\KIIT0001\\Documents\\Codex\\2026-07-03\\https-ag-wd3-myworkdayjobs-com-en-2\\engineering-knowledge-rag\\data\\raw\\incident_review_notes.txt",
+    "source_type": "text",
+    "text": "actuator response remained aligned with command signals. Team conclusion: turbulence was the primary disturbance source.\nEvent IR-219:\nRepeated delayed pitch response was observed during autopilot correction. Commanded pitch changed before actuator deflection by approximately 0.6 seconds for several consecutive windows. No strong turbulence markers were present. Team conclusion: probable controller or actuator response lag requiring engineering follow-up.\n\nEvent IR-225:\nMultiple roll deviations were initially classified as instability, but later review tied them to noisy sensor inputs. Data quality checks prevented an incorrect failure classification.",
+    "page_number": null,
+    "chunk_index": 2,
+    "metadata": {
+      "is_uploaded": false
+    }
+  },
+  {
+    "chunk_id": "maintenance_discussion_log-1",
+    "document_id": "maintenance_discussion_log",
+    "source_filename": "maintenance_discussion_log.txt",
+    "source_path": "C:\\Users\\KIIT0001\\Documents\\Codex\\2026-07-03\\https-ag-wd3-myworkdayjobs-com-en-2\\engineering-knowledge-rag\\data\\raw\\maintenance_discussion_log.txt",
+    "source_type": "text",
+    "text": "Maintenance Discussion Log\n\nThread 11:\nEngineers requested a standard checklist for distinguishing turbulence-induced motion from control-law degradation. Recommended review signals include vertical acceleration peaks, decay rate of oscillation, and synchronization between command and actuator response.\n\nThread 18:\nAnalysts proposed flagging actuator lag when command-to-response delay persists across repeated intervals and is not accompanied by environmental disturbance spikes.",
+    "page_number": null,
+    "chunk_index": 1,
+    "metadata": {
+      "is_uploaded": false
+    }
+  },
+  {
+    "chunk_id": "maintenance_discussion_log-2",
+    "document_id": "maintenance_discussion_log",
+    "source_filename": "maintenance_discussion_log.txt",
+    "source_path": "C:\\Users\\KIIT0001\\Documents\\Codex\\2026-07-03\\https-ag-wd3-myworkdayjobs-com-en-2\\engineering-knowledge-rag\\data\\raw\\maintenance_discussion_log.txt",
+    "source_type": "text",
+    "text": "command-to-response delay persists across repeated intervals and is not accompanied by environmental disturbance spikes.\nThread 24:\nThe reporting team asked for draft paragraph generation support so incident summaries can be written faster without losing source traceability.",
+    "page_number": null,
+    "chunk_index": 2,
+    "metadata": {
+      "is_uploaded": false
+    }
+  }
+]

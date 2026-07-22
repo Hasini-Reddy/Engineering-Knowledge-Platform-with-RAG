@@ -1,0 +1,16 @@
+.git
+.pytest_cache
+__pycache__
+*.pyc
+*.pyo
+*.log
+.env
+.venv
+venv
+data/uploads
+data/uploaded_raw
+reports
+upload_test_stdout.log
+upload_test_stderr.log
+work_server_stdout.log
+work_server_stderr.log

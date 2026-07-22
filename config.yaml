@@ -1,0 +1,45 @@
+app:
+  name: Engineering Knowledge Platform
+  environment: local
+  api_prefix: /api
+  host: 127.0.0.1
+  port: 8012
+
+chunking:
+  chunk_size: 600
+  chunk_overlap: 120
+  separators:
+    - "\n\n"
+    - "\n"
+    - ". "
+    - " "
+
+retrieval:
+  top_k: 5
+  candidate_pool: 20
+  embedding_model: sentence-transformers/all-MiniLM-L6-v2
+  enable_hybrid_retrieval: true
+  similarity_metric: cosine
+  enable_reranking: true
+  reranker_model: BAAI/bge-reranker-base
+  vector_store: auto
+
+llm:
+  provider: extractive
+  model: local-extractive
+  openai_base_url: ""
+  ollama_base_url: http://localhost:11434
+  temperature: 0.0
+  max_context_chunks: 5
+  max_conversation_turns: 4
+
+paths:
+  raw_dir: data/raw
+  uploaded_raw_dir: data/uploaded_raw
+  uploads_dir: data/uploads
+  processed_dir: data/processed
+  index_dir: data/index
+  reports_dir: reports
+
+logging:
+  level: INFO

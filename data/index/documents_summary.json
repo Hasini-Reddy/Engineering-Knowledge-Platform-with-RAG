@@ -1,0 +1,26 @@
+[
+  {
+    "document_id": "flight_control_manual",
+    "source_filename": "flight_control_manual.txt",
+    "source_path": "C:\\Users\\KIIT0001\\Documents\\Codex\\2026-07-03\\https-ag-wd3-myworkdayjobs-com-en-2\\engineering-knowledge-rag\\data\\raw\\flight_control_manual.txt",
+    "source_type": "text",
+    "page_count": null,
+    "is_uploaded": false
+  },
+  {
+    "document_id": "incident_review_notes",
+    "source_filename": "incident_review_notes.txt",
+    "source_path": "C:\\Users\\KIIT0001\\Documents\\Codex\\2026-07-03\\https-ag-wd3-myworkdayjobs-com-en-2\\engineering-knowledge-rag\\data\\raw\\incident_review_notes.txt",
+    "source_type": "text",
+    "page_count": null,
+    "is_uploaded": false
+  },
+  {
+    "document_id": "maintenance_discussion_log",
+    "source_filename": "maintenance_discussion_log.txt",
+    "source_path": "C:\\Users\\KIIT0001\\Documents\\Codex\\2026-07-03\\https-ag-wd3-myworkdayjobs-com-en-2\\engineering-knowledge-rag\\data\\raw\\maintenance_discussion_log.txt",
+    "source_type": "text",
+    "page_count": null,
+    "is_uploaded": false
+  }
+]

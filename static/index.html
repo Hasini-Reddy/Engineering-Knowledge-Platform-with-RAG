@@ -10,98 +10,190 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <div class="mesh"></div>
   <div class="page-shell">
-    <header class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow">Engineering Knowledge Platform with RAG</p>
-        <h1>Ask technical questions against a source-grounded engineering corpus.</h1>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Production-Style RAG for Engineering Knowledge</p>
+        <h1>Engineering Knowledge Platform</h1>
         <p class="lede">
-          This local app ingests engineering notes, retrieves the best-matching passages, and drafts a grounded answer with citation traceability.
+          A FastAPI-based Retrieval-Augmented Generation application with semantic search, FAISS-backed vector indexing, legacy TF-IDF fallback, PDF ingestion, and evidence-grounded answering.
         </p>
       </div>
-      <div class="hero-panel">
-        <div class="status-card">
-          <span class="status-label">System Status</span>
-          <strong id="health-status">Checking...</strong>
-          <p id="corpus-summary">Loading document inventory.</p>
-        </div>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="ghost-button" type="button">Toggle dark mode</button>
+        <a class="ghost-button" href="/docs" target="_blank" rel="noreferrer">OpenAPI docs</a>
       </div>
     </header>
 
+    <section class="metrics-grid">
+      <article class="metric-card">
+        <span class="metric-label">Indexed docs</span>
+        <strong id="metric-documents">-</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Chunks</span>
+        <strong id="metric-chunks">-</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Embedding dim</span>
+        <strong id="metric-dimension">-</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Vector DB</span>
+        <strong id="metric-vector-db">-</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Retrieval latency</span>
+        <strong id="metric-retrieval-latency">-</strong>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Embedding model</span>
+        <strong id="metric-model">-</strong>
+      </article>
+    </section>
+
     <main class="workspace">
-      <section class="card upload-panel">
-        <div class="section-heading">
-          <h2>Upload PDF corpus</h2>
-          <span class="mono-tag">/api/upload-pdf</span>
-        </div>
-        <p class="panel-copy">
-          Upload a text-based PDF to extract its contents, convert it into corpus chunks, and immediately make it searchable in the RAG pipeline. Each new upload replaces the previous uploaded PDF corpus so the workspace stays clean.
-        </p>
-        <form id="upload-form" class="upload-form">
-          <label for="pdf-file" class="field-label">PDF document</label>
-          <input id="pdf-file" name="file" type="file" accept="application/pdf" required>
-          <button type="submit" id="upload-button">Upload and index PDF</button>
-        </form>
-        <div id="upload-status" class="empty-state">
-          No PDF has been uploaded in this session.
-        </div>
-      </section>
-
-      <section class="query-panel card">
-        <div class="section-heading">
-          <h2>Ask the assistant</h2>
-          <span class="mono-tag">/api/ask</span>
-        </div>
-        <form id="ask-form" class="ask-form">
-          <label for="question" class="field-label">Question</label>
-          <textarea id="question" name="question" rows="5" placeholder="What conditions indicate that oscillation is turbulence-driven rather than controller-driven?" required></textarea>
-
-          <div class="form-row">
-            <label for="top-k" class="field-label">Retrieved chunks</label>
-            <select id="top-k" name="top_k">
-              <option value="3" selected>3</option>
-              <option value="4">4</option>
-              <option value="5">5</option>
-            </select>
-            <button type="submit" id="submit-button">Run retrieval</button>
-          </div>
-        </form>
-
-        <div class="suggestions">
-          <button class="suggestion-chip" data-question="What conditions indicate that oscillation is turbulence-driven rather than controller-driven?">Turbulence vs controller</button>
-          <button class="suggestion-chip" data-question="Which incident mentions delayed pitch response without turbulence markers?">Delayed pitch response</button>
-          <button class="suggestion-chip" data-question="What checklist items should analysts use for actuator lag review?">Actuator lag checklist</button>
-        </div>
-      </section>
-
-      <section class="results-grid">
-        <article class="card answer-card">
+      <section class="column column-main">
+        <article class="card upload-card">
           <div class="section-heading">
-            <h2>Draft answer</h2>
-            <span class="mono-tag">Grounded output</span>
-          </div>
-          <div id="answer-state" class="empty-state">
-            Run a query to see the generated answer and citations.
-          </div>
-          <div id="answer-content" class="hidden">
-            <p id="answer-text"></p>
             <div>
-              <h3>Citations</h3>
-              <ul id="citations-list" class="citation-list"></ul>
+              <h2>PDF ingestion and indexing</h2>
+              <p class="section-copy">Upload one or more PDFs. Each upload refreshes the uploaded working set, extracts pages, detects duplicates, and rebuilds the semantic index.</p>
+            </div>
+            <span class="mono-tag">POST /api/upload-documents</span>
+          </div>
+          <div id="dropzone" class="dropzone" tabindex="0">
+            <input id="pdf-file" type="file" accept="application/pdf" multiple hidden>
+            <p class="drop-title">Drag and drop PDFs here</p>
+            <p class="drop-subtitle">or click to choose files from your machine</p>
+          </div>
+          <div class="upload-actions">
+            <button id="upload-button" type="button">Upload and rebuild index</button>
+            <div id="upload-progress" class="progress-shell hidden">
+              <div id="upload-progress-bar" class="progress-bar"></div>
             </div>
           </div>
+          <div id="upload-status" class="status-message">No upload has been run in this session.</div>
         </article>
 
-        <article class="card evidence-card">
+        <article class="card query-card">
           <div class="section-heading">
-            <h2>Retrieved evidence</h2>
-            <span class="mono-tag">Top matching chunks</span>
+            <div>
+              <h2>Ask grounded questions</h2>
+              <p class="section-copy">Query the semantic retriever, inspect the evidence, and compare the modern embedding flow with the legacy TF-IDF retriever.</p>
+            </div>
+            <span class="mono-tag">POST /api/ask</span>
           </div>
-          <div id="evidence-list" class="evidence-list">
-            <div class="empty-state">Retrieved passages will appear here.</div>
+          <form id="ask-form" class="query-form">
+            <label class="field-label" for="question">Question</label>
+            <textarea id="question" rows="5" placeholder="What conditions indicate that oscillation is turbulence-driven rather than controller-driven?" required></textarea>
+
+            <div class="query-controls">
+              <div>
+                <label class="field-label" for="top-k">Top-K</label>
+                <select id="top-k">
+                  <option value="3">3</option>
+                  <option value="5" selected>5</option>
+                  <option value="8">8</option>
+                  <option value="10">10</option>
+                </select>
+              </div>
+              <label class="toggle">
+                <input id="legacy-toggle" type="checkbox">
+                <span>Use legacy TF-IDF retriever</span>
+              </label>
+              <label class="toggle">
+                <input id="stream-toggle" type="checkbox" checked>
+                <span>Stream answer</span>
+              </label>
+              <button id="ask-button" type="submit">Run retrieval</button>
+            </div>
+          </form>
+
+          <div class="suggestions">
+            <button class="suggestion-chip" data-question="How do engineers distinguish turbulence-driven oscillation from controller instability?">Turbulence vs controller</button>
+            <button class="suggestion-chip" data-question="Which incident mentions delayed pitch response without turbulence markers?">Delayed pitch response</button>
+            <button class="suggestion-chip" data-question="What checklist items should analysts use for actuator lag review?">Actuator lag checklist</button>
+            <button class="suggestion-chip" data-question="What engineering standards should AI outputs be checked against?">AI validation standards</button>
           </div>
         </article>
+
+        <section class="results-grid">
+          <article class="card answer-card">
+            <div class="section-heading">
+              <div>
+                <h2>Answer and citations</h2>
+                <p class="section-copy">Generated answer backed by retrieved context only.</p>
+              </div>
+              <span class="mono-tag">Grounded generation</span>
+            </div>
+            <div id="answer-state" class="status-message">Run a query to generate an answer.</div>
+            <div id="answer-content" class="hidden">
+              <p id="answer-text" class="answer-text"></p>
+              <div class="subsection">
+                <h3>Citations</h3>
+                <ul id="citations-list" class="citation-list"></ul>
+              </div>
+            </div>
+          </article>
+
+          <article class="card evidence-card">
+            <div class="section-heading">
+              <div>
+                <h2>Retrieved chunk viewer</h2>
+                <p class="section-copy">Inspect the top evidence chunks, similarity scores, and metadata.</p>
+              </div>
+              <span class="mono-tag">Semantic retrieval</span>
+            </div>
+            <div id="evidence-list" class="evidence-list">
+              <div class="status-message">Retrieved chunks will appear here.</div>
+            </div>
+          </article>
+        </section>
       </section>
+
+      <aside class="column column-side">
+        <article class="card history-card">
+          <div class="section-heading">
+            <div>
+              <h2>Conversation history</h2>
+              <p class="section-copy">Server-backed session memory for follow-up questions and context retention.</p>
+            </div>
+            <span class="mono-tag">Conversation memory</span>
+          </div>
+          <button id="clear-conversation" class="ghost-inline" type="button">New conversation</button>
+          <div id="history-list" class="history-list">
+            <div class="status-message">Your recent questions will appear here.</div>
+          </div>
+        </article>
+
+        <article class="card docs-card">
+          <div class="section-heading">
+            <div>
+              <h2>Indexed documents</h2>
+              <p class="section-copy">Review indexed sources and delete uploaded documents from the working set.</p>
+            </div>
+            <span class="mono-tag">GET /api/documents</span>
+          </div>
+          <div id="documents-list" class="documents-list">
+            <div class="status-message">Loading documents...</div>
+          </div>
+        </article>
+
+        <article class="card viewer-card">
+          <div class="section-heading">
+            <div>
+              <h2>Source viewer</h2>
+              <p class="section-copy">Open any indexed document to inspect its chunked content.</p>
+            </div>
+            <span class="mono-tag">GET /api/documents/:id</span>
+          </div>
+          <div id="document-viewer" class="document-viewer">
+            <div class="status-message">Select a document to inspect its chunks.</div>
+          </div>
+        </article>
+      </aside>
     </main>
   </div>
 

@@ -1,0 +1,8 @@
+{
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_dimension": 384,
+  "vector_store": "faiss",
+  "document_count": 3,
+  "chunk_count": 7,
+  "api_count": 11
+}

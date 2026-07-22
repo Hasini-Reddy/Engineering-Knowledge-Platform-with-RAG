@@ -6,3 +6,9 @@ __pycache__/
 venv/
 .env
 .DS_Store
+data/uploads/
+data/uploaded_raw/
+data/index/*.npy
+data/index/*.index
+data/index/*.bin
+.pytest_cache/

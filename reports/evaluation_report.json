@@ -1,0 +1,353 @@
+{
+  "query_count": 20,
+  "retrieval_hit_rate": 1.0,
+  "precision_at_k": 0.46,
+  "recall_at_k": 1.0,
+  "mean_reciprocal_rank": 0.95,
+  "details": [
+    {
+      "query": "How do engineers distinguish turbulence-driven oscillation from controller instability?",
+      "relevant_sources": [
+        "maintenance_discussion_log.txt",
+        "flight_control_manual.txt"
+      ],
+      "retrieved_sources": [
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt",
+        "incident_review_notes.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.6,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "What does the manual say about controller response lag?",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "retrieved_sources": [
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "Which incident concluded turbulence was the primary disturbance source?",
+      "relevant_sources": [
+        "incident_review_notes.txt"
+      ],
+      "retrieved_sources": [
+        "flight_control_manual.txt",
+        "incident_review_notes.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "mrr": 0.5
+    },
+    {
+      "query": "Which event showed delayed pitch response without strong turbulence markers?",
+      "relevant_sources": [
+        "incident_review_notes.txt"
+      ],
+      "retrieved_sources": [
+        "incident_review_notes.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "What checklist signals help distinguish turbulence-induced motion from control-law degradation?",
+      "relevant_sources": [
+        "maintenance_discussion_log.txt"
+      ],
+      "retrieved_sources": [
+        "maintenance_discussion_log.txt",
+        "flight_control_manual.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "incident_review_notes.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "When should actuator lag be flagged for follow-up?",
+      "relevant_sources": [
+        "maintenance_discussion_log.txt",
+        "flight_control_manual.txt"
+      ],
+      "retrieved_sources": [
+        "maintenance_discussion_log.txt",
+        "flight_control_manual.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.8,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "What sources mention source traceability in reporting?",
+      "relevant_sources": [
+        "maintenance_discussion_log.txt"
+      ],
+      "retrieved_sources": [
+        "maintenance_discussion_log.txt",
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "How should engineers validate AI generated summaries?",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "retrieved_sources": [
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "incident_review_notes.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "What are the signs of controller lag in pitch response?",
+      "relevant_sources": [
+        "flight_control_manual.txt",
+        "incident_review_notes.txt"
+      ],
+      "retrieved_sources": [
+        "flight_control_manual.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "incident_review_notes.txt",
+        "maintenance_discussion_log.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.8,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "Which incident involved noisy sensor inputs causing incorrect classification risk?",
+      "relevant_sources": [
+        "incident_review_notes.txt"
+      ],
+      "retrieved_sources": [
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "What data should be compared when analyzing actuator deflection timing?",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "retrieved_sources": [
+        "flight_control_manual.txt",
+        "incident_review_notes.txt",
+        "maintenance_discussion_log.txt",
+        "flight_control_manual.txt",
+        "incident_review_notes.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "Where are vertical acceleration peaks used in review?",
+      "relevant_sources": [
+        "maintenance_discussion_log.txt",
+        "incident_review_notes.txt"
+      ],
+      "retrieved_sources": [
+        "incident_review_notes.txt",
+        "maintenance_discussion_log.txt",
+        "flight_control_manual.txt",
+        "flight_control_manual.txt",
+        "incident_review_notes.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.6,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "What conditions suggest an event should be escalated for root-cause review?",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "retrieved_sources": [
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "flight_control_manual.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.6,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "Which notes talk about turbulence-induced motion?",
+      "relevant_sources": [
+        "maintenance_discussion_log.txt"
+      ],
+      "retrieved_sources": [
+        "maintenance_discussion_log.txt",
+        "flight_control_manual.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "incident_review_notes.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "Which record describes autopilot correction with delayed pitch response?",
+      "relevant_sources": [
+        "incident_review_notes.txt"
+      ],
+      "retrieved_sources": [
+        "incident_review_notes.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "What does the manual say about disturbance-driven oscillation?",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "retrieved_sources": [
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt",
+        "incident_review_notes.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "How can rate limit events be used during analysis?",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "retrieved_sources": [
+        "maintenance_discussion_log.txt",
+        "flight_control_manual.txt",
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt",
+        "incident_review_notes.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "mrr": 0.5
+    },
+    {
+      "query": "Which document asks for draft paragraph generation support?",
+      "relevant_sources": [
+        "maintenance_discussion_log.txt"
+      ],
+      "retrieved_sources": [
+        "maintenance_discussion_log.txt",
+        "flight_control_manual.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "What indicates actuator response remained aligned with command signals?",
+      "relevant_sources": [
+        "incident_review_notes.txt"
+      ],
+      "retrieved_sources": [
+        "incident_review_notes.txt",
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt",
+        "incident_review_notes.txt",
+        "flight_control_manual.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.4,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "query": "What engineering standards should AI outputs be checked against?",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "retrieved_sources": [
+        "flight_control_manual.txt",
+        "flight_control_manual.txt",
+        "incident_review_notes.txt",
+        "maintenance_discussion_log.txt",
+        "flight_control_manual.txt"
+      ],
+      "hit": true,
+      "precision_at_k": 0.6,
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    }
+  ]
+}

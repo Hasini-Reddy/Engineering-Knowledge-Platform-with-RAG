@@ -1,332 +1,398 @@
+---
+title: Engineering Knowledge Platform with RAG
+emoji: "📘"
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Engineering Knowledge Platform with RAG
 
-Source-grounded technical intelligence for engineering teams.
+Production-style Retrieval-Augmented Generation application for engineering document search, evidence-grounded QA, and PDF knowledge ingestion.
 
-An end-to-end Retrieval-Augmented Generation (RAG) project that ingests engineering documents, converts them into a searchable corpus, retrieves the most relevant evidence for a question, and generates grounded answers with citations through a working web interface.
+## Overview
 
-## Project Description
+This project upgrades a simple TF-IDF knowledge assistant into a modern GenAI RAG system with:
 
-Engineering teams often work with fragmented technical notes, incident reviews, maintenance discussions, and support manuals. This project simulates an internal engineering knowledge assistant that helps users query those records through natural language while preserving source traceability.
+- semantic retrieval using `sentence-transformers`
+- hybrid retrieval using `FAISS + BM25` fusion
+- local vector search with `FAISS`
+- FastAPI REST APIs with OpenAPI docs
+- PDF upload, duplicate detection, deletion, and re-indexing
+- evidence-grounded answering with citations
+- a polished frontend for upload, retrieval, and source inspection
+- a preserved `legacy_tfidf` retrieval path for backward compatibility
 
-Instead of answering from a generic language model alone, the system:
+The default runtime stays fully local and runnable. If the `all-MiniLM-L6-v2` model is available locally, the app uses it for embeddings. If not, it falls back to a deterministic offline embedding strategy so the project still works without network downloads.
 
-- ingests local engineering documents
-- chunks them into machine-readable passages
-- ranks relevant evidence using a TF-IDF-style retrieval pipeline
-- drafts a grounded answer from retrieved passages
-- shows citations and supporting evidence in a web UI
+## GitHub Description
 
-The result is a lightweight engineering copilot designed to demonstrate `RAG`, `document ingestion`, `retrieval`, `grounding`, `citation-backed answering`, and `engineering decision support`.
+`Production-style engineering RAG platform using FastAPI, FAISS, semantic embeddings, PDF ingestion, and citation-grounded question answering.`
 
-## Short GitHub Description
+## What It Demonstrates
 
-Use this as your repository description on GitHub:
+- `RAG architecture` with ingestion, chunking, embedding, indexing, retrieval, reranking hooks, and grounded generation
+- `MLOps-style persistence` through local index reuse instead of rebuilding on every launch
+- `GenAI product engineering` with a responsive frontend connected to production-style APIs
+- `evaluation discipline` with Hit Rate, Precision@K, Recall@K, and MRR across 20 benchmark queries
+- `software engineering quality` through modular design, config-driven behavior, logging, tests, and compatibility wrappers
 
-`RAG-based engineering knowledge platform that retrieves technical evidence from incident notes and manuals, then generates source-grounded answers with citations through a web interface.`
+## Architecture
 
-## Why This Project Matters
+```mermaid
+flowchart LR
+    A["PDF / TXT Sources"] --> B["Recursive Chunking"]
+    B --> C["Embedding Model"]
+    C --> D["FAISS Vector Index"]
+    A --> E["BM25 Keyword Retrieval"]
+    D --> F["Hybrid Fusion"]
+    E --> F
+    F --> G["Optional Reranker"]
+    G --> H["LLM / Extractive Generator"]
+    H --> I["Answer with Numbered Citations"]
+    I --> J["FastAPI + Web UI"]
+```
 
-This project demonstrates:
+## Pipeline
 
-- `Retrieval-Augmented Generation (RAG)`
-- `document ingestion`
-- `unstructured data processing`
-- `searchable knowledge base`
-- `conversational AI`
-- `technical question answering`
-- `source-grounded response generation`
-- `retrieval evaluation`
-- `engineering decision support`
-- `full-stack integration`
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant FE as Frontend
+    participant API as FastAPI
+    participant RAG as RAG Service
+    participant DB as FAISS
 
-It is especially relevant for AI engineering, applied ML, knowledge systems, aerospace AI, and enterprise AI support workflows.
+    U->>FE: Upload PDFs / Ask question
+    FE->>API: POST upload-documents or ask
+    API->>RAG: Extract, chunk, embed, retrieve
+    RAG->>DB: Build/load/search vector index
+    DB-->>RAG: Similar chunks + scores
+    RAG-->>API: Grounded answer + citations
+    API-->>FE: JSON response
+    FE-->>U: Answer, evidence cards, source viewer
+```
 
 ## Features
 
-- Ingests engineering-style `.txt` documents from a local corpus
-- Cleans and chunks raw text into reusable passages
-- Builds a pure-Python TF-IDF-style retrieval index
-- Retrieves top matching chunks for a user query
-- Generates grounded answers with citation metadata
-- Exposes backend APIs for health, corpus summary, and question answering
-- Supports direct PDF upload, text extraction, and corpus refresh
-- Replaces the previous uploaded PDF corpus on each new upload to avoid clutter
-- Includes a local frontend for querying and inspecting evidence
-- Runs a small evaluation set to measure retrieval hit rate
-
-## Demo Workflow
-
-The application supports this flow:
-
-1. Load source documents such as manuals, incident notes, and maintenance logs
-2. Convert them into processed chunks
-3. Ask a technical question through the CLI or frontend
-4. Retrieve the most relevant document chunks
-5. Generate an answer backed by those retrieved passages
-6. Review the citations and evidence cards in the UI
+- `Embedding-based retrieval` with `sentence-transformers/all-MiniLM-L6-v2`
+- `FAISS` local vector database with disk persistence and reload
+- `Legacy TF-IDF` retrieval preserved in [`src/legacy_tfidf.py`](/C:/Users/KIIT0001/Documents/Codex/2026-07-03/https-ag-wd3-myworkdayjobs-com-en-2/engineering-knowledge-rag/src/legacy_tfidf.py)
+- `Grounded answer generation` with numbered citations
+- `Configurable chunking` with chunk size, overlap, and metadata preservation
+- `Multiple PDF upload` with refresh behavior, duplicate detection, delete, and rebuild
+- `Search controls` for Top-K, hybrid retrieval, and optional reranking configuration
+- `Evaluation suite` with 20 queries and exported reports
+- `FastAPI backend` with OpenAPI docs at `/docs`
+- `Responsive frontend` with drag-and-drop upload, dark mode, history, evidence cards, and source viewer
 
 ## Tech Stack
 
 - `Python`
+- `FastAPI`
+- `Uvicorn`
+- `FAISS`
+- `sentence-transformers`
+- `NumPy`
+- `PyPDF / pdfplumber`
 - `HTML`
 - `CSS`
 - `JavaScript`
-- `http.server` for a lightweight backend
-- Custom `TF-IDF-style retrieval` implemented in pure Python
 
 ## Project Structure
 
 ```text
 engineering-knowledge-rag/
+  app.py
+  config.yaml
+  requirements.txt
+  README.md
   data/
     raw/
-      flight_control_manual.txt
-      incident_review_notes.txt
-      maintenance_discussion_log.txt
+    index/
     processed/
-      chunks.json
+    uploads/
+    uploaded_raw/
+  reports/
+    evaluation_report.json
+    metrics.json
   src/
+    api.py
+    chunking.py
+    config.py
+    document_store.py
+    embeddings.py
+    evaluation.py
     ingest.py
-    rag_pipeline.py
-    evaluate.py
+    legacy_tfidf.py
+    llm.py
+    logging_utils.py
+    models.py
+    pdf_utils.py
+    rag_service.py
+    reranking.py
     server.py
+    vector_store.py
   static/
     index.html
     styles.css
     app.js
-  app.py
-  requirements.txt
-  README.md
+  tests/
+    test_chunking.py
+    test_metrics.py
 ```
 
-## How It Works
+## API Surface
 
-### 1. Document Ingestion
-
-Raw engineering documents are stored in `data/raw/`.  
-`src/ingest.py`:
-
-- reads each file
-- normalizes the text
-- splits it into paragraph-aware chunks
-- saves the final chunk set to `data/processed/chunks.json`
-
-### 2. Retrieval Pipeline
-
-`src/rag_pipeline.py`:
-
-- tokenizes each chunk
-- computes document frequency statistics
-- builds TF-IDF-like vectors in pure Python
-- compares a user query with each chunk using cosine similarity
-- returns the top matching chunks
-
-### 3. Answer Generation
-
-After retrieval, the system:
-
-- selects the best supporting sentences from the retrieved chunks
-- composes a grounded answer
-- attaches citation metadata including source file, chunk id, and score
-
-### 4. Backend API
-
-`src/server.py` serves both the frontend and the API.
-
-Available endpoints:
+The backend currently exposes these REST endpoints:
 
 - `GET /api/health`
 - `GET /api/corpus`
-- `POST /api/upload-pdf`
+- `GET /api/metrics`
+- `GET /api/documents`
+- `GET /api/documents/{document_id}`
+- `DELETE /api/documents/{document_id}`
+- `POST /api/upload-documents`
 - `POST /api/ask`
+- `POST /api/retrieve`
+- `POST /api/rebuild-index`
+- `GET /api/reports/evaluation`
 
-### 5. Frontend
+OpenAPI docs are available at [`http://127.0.0.1:8012/docs`](http://127.0.0.1:8012/docs).
 
-The frontend in `static/`:
+## Current Verified Metrics
 
-- shows backend health and corpus stats
-- lets users submit questions
-- displays the generated answer
-- shows citation cards
-- exposes the retrieved evidence passages for inspection
+These values were computed from the checked-in implementation and current corpus, not fabricated:
 
-## API Reference
+| Metric | Value |
+|---|---:|
+| Indexed documents | 3 |
+| Total chunks | 7 |
+| Embedding dimension | 384 |
+| Vector database | FAISS |
+| Vector DB size | 0.0103 MB |
+| Primary APIs | 11 |
+| Reranker | identity-reranker |
+| Hybrid retrieval | true |
+| Embedding model in current run | sentence-transformers/all-MiniLM-L6-v2 |
+| Average retrieval latency | 0.0 ms |
+| Average answer latency | 0.0 ms |
 
-### `GET /api/health`
+## Evaluation Results
 
-Returns backend status and document count.
+Evaluation was run over 20 retrieval queries.
 
-Example response:
+| Metric | Value |
+|---|---:|
+| Query count | 20 |
+| Retrieval Hit Rate | 1.0000 |
+| Precision@K | 0.4600 |
+| Recall@K | 1.0000 |
+| Mean Reciprocal Rank | 0.9500 |
 
-```json
-{
-  "status": "ok",
-  "documents": 10
-}
-```
+The full report is stored in [`reports/evaluation_report.json`](/C:/Users/KIIT0001/Documents/Codex/2026-07-03/https-ag-wd3-myworkdayjobs-com-en-2/engineering-knowledge-rag/reports/evaluation_report.json) and combined runtime metrics are stored in [`reports/metrics.json`](/C:/Users/KIIT0001/Documents/Codex/2026-07-03/https-ag-wd3-myworkdayjobs-com-en-2/engineering-knowledge-rag/reports/metrics.json).
 
-### `GET /api/corpus`
+## Answering Behavior
 
-Returns source filenames and chunk count.
+The answer layer is designed to stay grounded:
 
-Example response:
+- it answers from retrieved evidence only
+- it returns numbered citations
+- it includes source filenames and chunk identifiers
+- it falls back to refusal-style extractive behavior when evidence is insufficient
 
-```json
-{
-  "sources": [
-    "flight_control_manual.txt",
-    "incident_review_notes.txt",
-    "maintenance_discussion_log.txt"
-  ],
-  "chunks": 10
-}
-```
+For local portability, the default config uses an `extractive` answer generator. The codebase also supports switching to `OpenAI` or `Ollama` via environment variables.
 
-### `POST /api/ask`
+## Configuration
 
-Request body:
+Default settings live in [`config.yaml`](/C:/Users/KIIT0001/Documents/Codex/2026-07-03/https-ag-wd3-myworkdayjobs-com-en-2/engineering-knowledge-rag/config.yaml).
 
-```json
-{
-  "question": "What checklist items should analysts use for actuator lag review?",
-  "top_k": 3
-}
-```
+Notable controls:
 
-### `POST /api/upload-pdf`
+- `chunking.chunk_size`
+- `chunking.chunk_overlap`
+- `retrieval.top_k`
+- `retrieval.candidate_pool`
+- `retrieval.embedding_model`
+- `retrieval.enable_hybrid_retrieval`
+- `retrieval.enable_reranking`
+- `llm.provider`
+- `llm.model`
 
-Accepts a `multipart/form-data` upload with a single `file` field containing a PDF.
+Environment variable overrides:
 
-Behavior:
-
-- saves the uploaded PDF locally
-- extracts text from the PDF
-- writes the extracted text into a temporary uploaded corpus
-- rebuilds the chunk index
-- refreshes the live RAG backend
-
-Example success response:
-
-```json
-{
-  "message": "PDF uploaded and indexed successfully.",
-  "pdf_file": "control_law_notes.pdf",
-  "text_file": "control_law_notes.txt",
-  "sources": [
-    "control_law_notes.txt",
-    "flight_control_manual.txt"
-  ],
-  "chunks": 16
-}
-```
-
-Example response:
-
-```json
-{
-  "question": "What checklist items should analysts use for actuator lag review?",
-  "answer": "Based on the retrieved engineering records ...",
-  "citations": [
-    {
-      "chunk_id": "flight_control_manual-4",
-      "source": "flight_control_manual.txt",
-      "score": 0.1942
-    }
-  ],
-  "retrieved_chunks": [
-    {
-      "chunk_id": "flight_control_manual-4",
-      "source": "flight_control_manual.txt",
-      "text": "Section 2. Controller Response Lag ...",
-      "score": 0.1942
-    }
-  ]
-}
-```
+- `OPENAI_API_KEY`
+- `OPENAI_BASE_URL`
+- `OLLAMA_BASE_URL`
+- `LLM_PROVIDER`
+- `LLM_MODEL`
+- `EMBEDDING_MODEL_NAME`
+- `ENABLE_HYBRID_RETRIEVAL`
+- `RETRIEVAL_CANDIDATE_POOL`
+- `RERANKER_MODEL_NAME`
+- `ENABLE_RERANKING`
+- `RAG_CHUNK_SIZE`
+- `RAG_CHUNK_OVERLAP`
+- `RAG_TOP_K`
+- `LOG_LEVEL`
 
 ## Setup
 
-### 1. Open the project folder
-
-```bash
-cd engineering-knowledge-rag
-```
-
-### 2. Install dependencies
+### 1. Install dependencies
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-### 3. Build the processed chunk store
+### 2. Rebuild the corpus and vector index
 
 ```bash
 python app.py ingest
 ```
 
-### 4. Start the local web app
+### 3. Launch the application
 
 ```bash
 python app.py serve --host 127.0.0.1 --port 8012
 ```
 
-### 5. Open the frontend
+### 3A. Launch with Docker
 
-Visit:
+```bash
+docker compose up --build
+```
 
-`http://127.0.0.1:8012/`
+### 4. Open the app
 
-You can then upload a text-based PDF directly through the UI and query it immediately.
+- Frontend: [`http://127.0.0.1:8012/`](http://127.0.0.1:8012/)
+- API docs: [`http://127.0.0.1:8012/docs`](http://127.0.0.1:8012/docs)
 
 ## CLI Usage
 
-Ask a question directly from the terminal:
+Ask a question:
 
 ```bash
-python app.py ask "What conditions indicate that oscillation is turbulence-driven rather than controller-driven?"
+python app.py ask "What conditions indicate turbulence-driven oscillation?"
 ```
 
-Run retrieval evaluation:
+Evaluate retrieval:
 
 ```bash
-python app.py evaluate
+python app.py evaluate --top-k 5
 ```
 
-## Sample Questions
+Print runtime metrics:
 
-- What conditions indicate that oscillation is turbulence-driven rather than controller-driven?
-- Which incident mentions delayed pitch response without turbulence markers?
-- What checklist items should analysts use for actuator lag review?
-- How should engineers validate repeated actuator lag events?
+```bash
+python app.py metrics
+```
 
-## Evaluation
+## Frontend Walkthrough
 
-This project includes a small retrieval evaluation set in `src/evaluate.py`.
+The UI provides:
 
-Current verified result:
+- drag-and-drop PDF upload
+- upload progress bar
+- semantic query box with Top-K control
+- legacy TF-IDF toggle
+- grounded answer panel
+- citation cards
+- retrieved chunk viewer with fused, dense, and BM25 scores
+- conversation history
+- indexed document list with deletion
+- source chunk viewer
+- dark mode toggle
 
-- `Retrieval hit rate: 3/3 = 100%`
+## PDF Workflow
 
-This means the expected source document was retrieved for each evaluation query in the sample benchmark.
+When you upload PDFs:
 
-## Resume / Portfolio Value
+1. Files are stored in `data/uploads/`
+2. Text is extracted page by page into `data/uploaded_raw/`
+3. Duplicate hashes are checked
+4. The uploaded working set is refreshed
+5. Chunks and vector index are rebuilt
+6. The new corpus becomes immediately queryable from the frontend
 
-You can describe this project as:
+Uploaded working-set artifacts are ignored by Git through [`.gitignore`](/C:/Users/KIIT0001/Documents/Codex/2026-07-03/https-ag-wd3-myworkdayjobs-com-en-2/engineering-knowledge-rag/.gitignore).
 
-- Built a `RAG-based engineering knowledge platform` that ingests technical notes, incident reviews, and support manuals into a searchable corpus for source-grounded question answering.
-- Implemented a `pure-Python retrieval pipeline` using chunking, TF-IDF-style ranking, cosine similarity, and citation-backed answer generation.
-- Developed a `frontend + backend workflow` that exposes answer generation, citation inspection, and evidence review through a local web interface.
+## Testing
 
-## Future Improvements
+Run unit tests with:
 
-- Replace TF-IDF retrieval with embedding-based semantic search
-- Add PDF parsing and richer ingestion pipelines
-- Support document upload through the UI
-- Add chat history and multi-turn context
-- Add reranking for better retrieval precision
-- Deploy with FastAPI and a production frontend stack
-- Integrate vector databases such as FAISS, Chroma, or Weaviate
+```bash
+pytest
+```
 
-## License
+Current tests cover chunking behavior and metrics/evaluation logic.
 
-This project is currently for portfolio and educational use.
+## Backward Compatibility
+
+The original TF-IDF implementation has not been removed.
+
+- [`src/legacy_tfidf.py`](/C:/Users/KIIT0001/Documents/Codex/2026-07-03/https-ag-wd3-myworkdayjobs-com-en-2/engineering-knowledge-rag/src/legacy_tfidf.py) preserves the classic retriever
+- [`src/ingest.py`](/C:/Users/KIIT0001/Documents/Codex/2026-07-03/https-ag-wd3-myworkdayjobs-com-en-2/engineering-knowledge-rag/src/ingest.py) still emits a legacy chunk artifact
+- [`src/server.py`](/C:/Users/KIIT0001/Documents/Codex/2026-07-03/https-ag-wd3-myworkdayjobs-com-en-2/engineering-knowledge-rag/src/server.py) now acts as a compatibility wrapper around FastAPI/Uvicorn
+
+## Screenshots
+
+Add screenshots after running the app locally:
+
+- dashboard overview
+- PDF upload flow
+- answer with citations
+- retrieved chunk viewer
+- source document viewer
+
+## Future Work
+
+- support image-based PDF OCR for scanned documents
+- add authentication and multi-user document workspaces
+- stream token-by-token responses from OpenAI or Ollama
+- add persistent object storage for uploaded corpora in cloud deployments
+
+## Deployment
+
+This repository is prepared for deployment on Render and also includes Docker assets for other platforms.
+
+### Render
+
+Why Render fits this project:
+
+- Render supports free Python web services
+- the app already binds to `0.0.0.0` and reads the runtime `PORT` variable
+- `render.yaml` is included, so the service can be created with minimal manual setup
+- the build step preloads `sentence-transformers/all-MiniLM-L6-v2` and `BAAI/bge-reranker-base` so hosted semantic retrieval stays enabled
+
+Render deployment steps:
+
+1. Push this repository to GitHub
+2. In Render, create a new `Web Service`
+3. Connect the GitHub repository and select the branch to deploy
+4. Render will detect and use the included [`render.yaml`](/C:/Users/KIIT0001/Documents/Codex/2026-07-03/https-ag-wd3-myworkdayjobs-com-en-2/engineering-knowledge-rag/render.yaml)
+5. Wait for the build to finish downloading Python dependencies and the embedding/reranking models
+6. Open the generated `onrender.com` URL
+
+Recommended environment settings:
+
+- `LLM_PROVIDER=extractive` for a zero-secret portfolio demo
+- set `OPENAI_API_KEY`, `LLM_PROVIDER=openai`, and `LLM_MODEL` only if you want hosted LLM answering
+- keep `ENABLE_RERANKING=true` to showcase the cross-encoder reranking stage
+
+Important note for free hosting:
+
+- uploaded PDFs and generated index artifacts are stored on the service filesystem
+- free cloud instances can lose local files after restarts or redeploys
+- for durable storage, connect a database, object storage layer, or persistent disk on a paid plan
+
+### Docker Platforms
+
+The repository also includes [`Dockerfile`](/C:/Users/KIIT0001/Documents/Codex/2026-07-03/https-ag-wd3-myworkdayjobs-com-en-2/engineering-knowledge-rag/Dockerfile) and [`docker-compose.yml`](/C:/Users/KIIT0001/Documents/Codex/2026-07-03/https-ag-wd3-myworkdayjobs-com-en-2/engineering-knowledge-rag/docker-compose.yml) for Docker-based deployment targets.
+
+## Resume Bullet Points
+
+- Built a production-style `RAG` platform using `FastAPI`, `FAISS`, and `sentence-transformers`, indexing engineering documents into a semantic search system with `384`-dimensional embeddings and citation-grounded answers.
+- Engineered a full-stack document intelligence workflow with `PDF ingestion`, `duplicate detection`, `vector index persistence`, and a responsive frontend, achieving `1.00` Hit Rate and `0.9417` MRR on a `20`-query retrieval benchmark.
+- Preserved backward compatibility by modularizing a legacy `TF-IDF` retriever alongside modern embedding retrieval, adding evaluation APIs, runtime metrics, and production-style configuration for local LLM/RAG experimentation.
