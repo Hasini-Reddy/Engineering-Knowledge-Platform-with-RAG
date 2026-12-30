@@ -92,6 +92,85 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function renderInlineMarkdown(escapedLine) {
+  // Input must already be passed through escapeHtml().
+  return escapedLine
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/__([^_]+)__/g, "<strong>$1</strong>")
+    .replace(/\[(\d+)\]/g, '<span class="inline-cite">[$1]</span>');
+}
+
+function renderSafeMarkdown(rawText) {
+  const escaped = escapeHtml(String(rawText ?? ""));
+  const lines = escaped.replace(/\r\n?/g, "\n").split("\n");
+  const blocks = [];
+  let listType = null;
+  let paragraphLines = [];
+
+  const flushParagraph = () => {
+    if (!paragraphLines.length) return;
+    blocks.push(`<p>${paragraphLines.map((line) => renderInlineMarkdown(line)).join("<br>")}</p>`);
+    paragraphLines = [];
+  };
+
+  const closeList = () => {
+    if (!listType) return;
+    blocks.push(`</${listType}>`);
+    listType = null;
+  };
+
+  lines.forEach((rawLine) => {
+    const line = rawLine.trim();
+    if (!line) {
+      flushParagraph();
+      closeList();
+      return;
+    }
+
+    const headingMatch = line.match(/^(#{1,4})\s+(.*)$/);
+    if (headingMatch) {
+      flushParagraph();
+      closeList();
+      const level = headingMatch[1].length;
+      const tag = level <= 2 ? "h4" : "h5";
+      blocks.push(`<${tag}>${renderInlineMarkdown(headingMatch[2])}</${tag}>`);
+      return;
+    }
+
+    const bulletMatch = line.match(/^[-*]\s+(.*)$/);
+    if (bulletMatch) {
+      flushParagraph();
+      if (listType !== "ul") {
+        closeList();
+        blocks.push("<ul>");
+        listType = "ul";
+      }
+      blocks.push(`<li>${renderInlineMarkdown(bulletMatch[1])}</li>`);
+      return;
+    }
+
+    const orderedMatch = line.match(/^\d+[.)]\s+(.*)$/);
+    if (orderedMatch) {
+      flushParagraph();
+      if (listType !== "ol") {
+        closeList();
+        blocks.push("<ol>");
+        listType = "ol";
+      }
+      blocks.push(`<li>${renderInlineMarkdown(orderedMatch[1])}</li>`);
+      return;
+    }
+
+    closeList();
+    paragraphLines.push(line);
+  });
+
+  flushParagraph();
+  closeList();
+  return blocks.join("") || "<p></p>";
+}
+
 function renderMetrics(metrics, corpus) {
   metricDocuments.textContent = metrics.indexed_documents ?? corpus.documents ?? "-";
   metricChunks.textContent = metrics.total_chunks ?? corpus.chunks ?? "-";
@@ -280,21 +359,40 @@ function renderVerificationBanner(verification, generationMode) {
   if (!verification) {
     return `<div class="compare-meta-row"><span class="badge">mode: ${modeLabel}</span></div>`;
   }
-  const grounded = Boolean(verification.is_grounded);
-  const badgeClass = grounded ? "badge badge-ok" : "badge badge-warn";
-  const badgeText = grounded ? "heuristic check: grounded" : "heuristic check: warning";
+
+  const citValid = verification.citation_validation
+    ? Boolean(verification.citation_validation.all_citations_valid)
+    : true;
+  const citBadgeClass = citValid ? "badge badge-ok" : "badge badge-warn";
+  const citBadgeText = citValid ? "citations: valid" : "citations: invalid marker(s)";
+
+  const unsupported = Number(verification.unsupported_claim_count ?? 0);
+  const partial = Number(verification.partially_supported_claim_count ?? 0);
+  const supported = Number(verification.supported_claim_count ?? 0);
   const ratio = Number(verification.support_ratio ?? 0).toFixed(2);
+
+  let evBadgeClass = "badge badge-ok";
+  let evBadgeText = "evidence overlap: supported";
+  if (unsupported > 0 || verification.insufficient_evidence) {
+    evBadgeClass = "badge badge-warn";
+    evBadgeText = unsupported > 0 ? "evidence overlap: unsupported claim(s)" : "evidence overlap: insufficient";
+  } else if (partial > 0) {
+    evBadgeClass = "badge badge-partial";
+    evBadgeText = "evidence overlap: partial";
+  }
+
   const warningHtml = verification.warning
     ? `<div class="compare-warning">${escapeHtml(verification.warning)}</div>`
     : "";
   return `
     <div class="compare-meta-row">
       <span class="badge">mode: ${modeLabel}</span>
-      <span class="${badgeClass}">${badgeText}</span>
-      <span class="meta-line">overlap ratio ${ratio} (${verification.supported_claim_count} supported, ${verification.partially_supported_claim_count} partial, ${verification.unsupported_claim_count} unsupported)</span>
+      <span class="${citBadgeClass}">${citBadgeText}</span>
+      <span class="${evBadgeClass}">${evBadgeText}</span>
+      <span class="meta-line">overlap ratio ${ratio} (${supported} supported, ${partial} partial, ${unsupported} unsupported)</span>
     </div>
     ${warningHtml}
-    <div class="meta-line">Note: verification uses heuristic lexical/numeric overlap, not proof of factual correctness.</div>
+    <div class="meta-line">Note: citation validity checks whether [n] points to a real retrieved chunk; evidence overlap checks lexical/numeric overlap and does not prove factual correctness.</div>
   `;
 }
 
@@ -335,7 +433,7 @@ function renderDocumentSummaryCard(summary) {
         <span class="meta-line">${summary.chunk_count} chunks${summary.page_count ? ` | ${summary.page_count} page(s)` : ""}</span>
       </div>
       ${renderVerificationBanner(summary.verification, summary.generation_mode)}
-      <p class="answer-text">${escapeHtml(summary.summary)}</p>
+      <div class="markdown-content answer-text">${renderSafeMarkdown(summary.summary)}</div>
       <div class="summary-aspects-grid">${aspectsHtml}</div>
       <div class="subsection">
         <h4>Citations</h4>
@@ -380,7 +478,7 @@ function renderComparisonPayload(payload) {
     <div class="subsection">
       <h3>Comparison synthesis</h3>
       ${renderVerificationBanner(payload.verification, payload.generation_mode)}
-      <p class="answer-text">${escapeHtml(payload.comparison_summary)}</p>
+      <div class="markdown-content answer-text">${renderSafeMarkdown(payload.comparison_summary)}</div>
     </div>
     <div class="compare-synth-grid">
       <div class="compare-synth-box">

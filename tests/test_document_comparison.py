@@ -16,8 +16,10 @@ if str(SRC_DIR) not in sys.path:
 
 import api as api_module
 from config import AppConfig
-from document_analysis import COMPARISON_ASPECTS, NOT_SPECIFIED_MESSAGE
+from document_analysis import COMPARISON_ASPECTS, NO_SIMILARITIES_MESSAGE, NOT_SPECIFIED_MESSAGE, _clean_overlap_prefix
 from rag_service import RAGService
+from verification import verify_answer
+from models import ChunkRecord
 
 
 def _make_config(tmp_path: Path, vector_store: str = "numpy", llm_provider: str = "extractive") -> AppConfig:
@@ -273,3 +275,72 @@ def test_fastapi_summarize_and_compare_endpoints(tmp_path: Path, monkeypatch: py
     # Confirm existing endpoints still operate cleanly.
     assert client.get("/api/documents").status_code == 200
     assert client.post("/api/retrieve", json={"question": "BM25 FAISS", "top_k": 3}).status_code == 200
+
+
+def test_unrelated_documents_reject_boilerplate_and_generic_similarities(tmp_path: Path) -> None:
+    config = _make_config(tmp_path)
+    (config.uploaded_raw_dir / "warehouse_jd.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "warehouse_jd.pdf",
+                "source_path": str(config.uploads_dir / "warehouse_jd.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": "Amazon is an Equal Opportunity Employer. Basic qualifications include supporting OPEX targets and often working across shifts.",
+                    },
+                    {
+                        "page_number": 2,
+                        "text": "Without limitation, maintaining warehouse fulfilment documentation and coordinating vendor analysis for delivery schedules.",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    service = RAGService(config)
+
+    res = service.compare_documents(["warehouse_jd", "paper_alpha"], top_k_per_doc=6)
+    assert res["similarities"] == [NO_SIMILARITIES_MESSAGE]
+    assert res["citation_validation"]["all_citations_valid"] is True
+
+    matrix = {row["aspect"]: row["entries"] for row in res["comparison_matrix"]}
+    for aspect in COMPARISON_ASPECTS:
+        assert matrix[aspect]["warehouse_jd"]["found"] is False
+        assert matrix[aspect]["warehouse_jd"]["summary"] == NOT_SPECIFIED_MESSAGE
+        for ev in matrix[aspect]["paper_alpha"]["evidence"]:
+            assert ev["document_id"] == "paper_alpha"
+
+
+def test_warning_distinguishes_citation_validity_from_evidence_support() -> None:
+    chunks = [
+        ChunkRecord(
+            chunk_id="c1",
+            document_id="doc1",
+            source_filename="doc1.pdf",
+            source_path="/tmp/doc1.pdf",
+            source_type="pdf-extracted",
+            text="BM25 retrieval and FAISS vector search improve recall on engineering manuals.",
+            page_number=1,
+            chunk_index=1,
+            metadata={"is_uploaded": True, "page_number": 1},
+        )
+    ]
+
+    # Valid citation index [1], but low lexical overlap with cited chunk -> clearly separated message.
+    low_overlap = verify_answer("This paper proposes something else entirely regarding billing cycles [1].", chunks)
+    assert low_overlap.citation_validation["all_citations_valid"] is True
+    assert low_overlap.warning is not None
+    assert "Evidence support" in low_overlap.warning
+    assert "Citation validity issue" not in low_overlap.warning
+
+    # Invalid citation index [7] -> explicit citation validity message.
+    bad_cite = verify_answer("BM25 retrieval and FAISS vector search improve recall [7].", chunks)
+    assert bad_cite.citation_validation["all_citations_valid"] is False
+    assert bad_cite.warning is not None
+    assert "Citation validity issue" in bad_cite.warning
+
+    # Leading orphaned single-letter overlap fragment cleaned safely without harming real words.
+    assert _clean_overlap_prefix("l studies investigate retrieval.") == "studies investigate retrieval."
+    assert _clean_overlap_prefix("A retrieval pipeline works.") == "A retrieval pipeline works."
+    assert _clean_overlap_prefix("I observed latency reduction.") == "I observed latency reduction."

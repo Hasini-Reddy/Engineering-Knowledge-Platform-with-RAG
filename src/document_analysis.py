@@ -9,6 +9,7 @@ from verification import verify_answer as run_answer_verification
 
 
 NOT_SPECIFIED_MESSAGE = "Not specified in the retrieved evidence."
+NO_SIMILARITIES_MESSAGE = "No meaningful content similarities were identified in the retrieved evidence."
 
 COMPARISON_ASPECTS: tuple[str, ...] = (
     "objectives",
@@ -27,48 +28,69 @@ ASPECT_LABELS: dict[str, str] = {
 }
 
 _ASPECT_QUERIES: dict[str, str] = {
-    "objectives": "objective goal aim purpose motivation problem statement",
-    "methodologies": "methodology method approach architecture framework algorithm dataset experiment procedure",
-    "findings": "findings results evaluation metrics accuracy performance outcome observed",
-    "limitations": "limitations constraints weakness drawback challenge caveat gap future threat unable",
-    "conclusions": "conclusion summary future work recommendation takeaway overall",
+    "objectives": "objective objectives goal goals aim aims purpose motivation problem proposed",
+    "methodologies": "methodology method approach architecture framework algorithm pipeline dataset experiment experiments procedure",
+    "findings": "finding findings evaluation result results metric metrics accuracy precision recall performance outcome",
+    "limitations": "limitation limitations drawback drawbacks shortcoming constraint constraints weakness sensitivity caveat challenge challenges",
+    "conclusions": "conclusion conclusions conclude summary future work directions recommendation takeaway overall",
 }
 
-_ASPECT_CUES: dict[str, set[str]] = {
+# Strong cues indicate direct section/conceptual discussion of an aspect.
+_STRONG_ASPECT_CUES: dict[str, set[str]] = {
     "objectives": {
-        "objective", "objectives", "goal", "goals", "aim", "aims", "purpose",
-        "motivation", "propose", "proposed", "problem", "address", "addresses",
-        "designed", "intended", "target", "targets", "scope",
+        "objective", "objectives", "goal", "goals", "aim", "aims",
+        "purpose", "motivation", "propose", "proposed", "problem",
     },
     "methodologies": {
-        "method", "methods", "methodology", "approach", "architecture", "framework",
-        "algorithm", "pipeline", "model", "dataset", "experiment", "experiments",
-        "procedure", "technique", "implementation", "retrieval", "training", "design",
-        "workflow", "system", "testing", "analysis",
+        "methodology", "approach", "architecture", "framework", "algorithm", "pipeline",
+        "dataset", "datasets", "experiment", "experiments", "procedure",
+        "implementation", "workflow", "technique", "techniques",
     },
     "findings": {
-        "finding", "findings", "result", "results", "outcome", "outcomes",
-        "evaluation", "metric", "metrics", "accuracy", "precision", "recall",
-        "f1", "mrr", "score", "performance", "improved", "achieved", "observed",
-        "shows", "showed", "demonstrates", "demonstrated", "concluded", "latency",
-        "indicates", "indicated", "significant", "outperforms", "reduction",
+        "finding", "findings", "evaluation", "metric", "metrics",
+        "accuracy", "precision", "recall", "f1", "mrr", "benchmark",
+        "outperforms", "achieved", "demonstrates", "demonstrated", "significant",
     },
     "limitations": {
-        "limitation", "limitations", "constraint", "constraints", "weakness",
-        "weaknesses", "drawback", "drawbacks", "challenge", "challenges",
-        "caveat", "caveats", "gap", "gaps", "shortcoming", "restricted",
-        "limited", "cannot", "unable", "threat", "threats", "risk", "risks",
-        "insufficient", "bias", "bottleneck", "overhead", "sensitive",
+        "limitation", "limitations", "drawback", "drawbacks",
+        "shortcoming", "shortcomings", "weakness", "weaknesses",
+        "caveat", "caveats", "constraint", "constraints", "threat",
+        "threats", "sensitivity", "bottleneck",
     },
     "conclusions": {
-        "conclusion", "conclusions", "conclude", "concluded", "summary",
-        "summarize", "takeaway", "takeaways", "recommend", "recommendation",
-        "recommendations", "future", "overall", "therefore", "thus", "finally",
-        "demonstrates", "promising", "direction", "directions", "closing",
+        "conclusion", "conclusions", "conclude", "concluded",
+        "takeaway", "takeaways", "recommend", "recommendation",
+        "recommendations", "future", "directions",
     },
+}
+
+# Weak cues support relevance only when paired with another cue or strong hybrid score.
+_WEAK_ASPECT_CUES: dict[str, set[str]] = {
+    "objectives": {"address", "addresses", "designed", "intended", "target", "targets", "scope"},
+    "methodologies": {"method", "methods", "model", "training", "design", "system", "testing", "analysis", "retrieval"},
+    "findings": {"result", "results", "outcome", "outcomes", "score", "performance", "improved", "observed", "shows", "showed", "latency", "indicates", "indicated", "reduction"},
+    "limitations": {"challenge", "challenges", "gap", "gaps", "limited", "restricted", "cannot", "unable", "risk", "risks", "insufficient", "bias", "overhead", "sensitive"},
+    "conclusions": {"summary", "summarize", "overall", "therefore", "thus", "finally", "promising", "closing"},
+}
+
+_BOILERPLATE_PHRASES = (
+    "equal opportunity employer",
+    "basic qualifications",
+    "preferred qualifications",
+    "without limitation",
+    "authorized to work",
+    "disability accommodation",
+    "reasonable accommodation",
+    "all qualified applicants",
+)
+
+_TECHNICAL_SHORT_TERMS = {
+    "llm", "llms", "rag", "nlp", "bm25", "faiss", "api", "ocr",
+    "mrr", "sql", "pdf", "pdfs", "gpu", "cpu", "cnn", "rnn", "ner", "kg",
 }
 
 _WORD_RE = re.compile(r"[a-zA-Z0-9]+(?:[-_][a-zA-Z0-9]+)*")
+_NUMBER_ONLY_RE = re.compile(r"^\d+(?:\.\d+)?$")
 _STOPWORDS = {
     "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
     "in", "on", "at", "to", "for", "of", "with", "by", "from", "as", "into",
@@ -76,19 +98,62 @@ _STOPWORDS = {
     "but", "if", "then", "than", "so", "such", "also", "only", "very",
     "has", "have", "had", "do", "does", "did", "will", "would", "can",
     "could", "should", "may", "might", "must", "we", "you", "they", "their",
-    "our", "using", "used", "use", "based", "paper", "document", "section",
-    "page", "retrieved", "evidence", "text", "notes", "more", "most", "both",
-    "each", "other", "between", "while", "during", "when", "where", "which",
-    "what", "how", "why", "who", "however", "therefore", "thus", "table", "figure",
+    "our", "using", "used", "use", "based", "paper", "document", "documents",
+    "section", "page", "retrieved", "evidence", "text", "notes", "more", "most",
+    "both", "each", "other", "between", "while", "during", "when", "where",
+    "which", "what", "how", "why", "who", "however", "therefore", "thus",
+    "table", "figure", "work", "works", "working", "often", "result", "results",
+    "analysis", "support", "supports", "supporting", "supported", "system",
+    "systems", "information", "data", "study", "studies", "model", "models",
+    "approach", "method", "methods", "process", "task", "tasks", "time",
+    "level", "number", "group", "users", "user", "participants", "participant",
+    "research", "higher", "lower", "high", "low", "new", "good", "better",
+    "best", "previous", "future", "following", "including", "across", "within",
+    "different", "multiple", "various", "important", "ability", "well", "many",
+    "need", "needs", "make", "set", "relevant", "ensure", "report", "reports",
+    "related", "provide", "provides", "example", "available", "given", "show",
+    "shows", "showed", "found", "like", "one", "two", "three", "first", "second",
+    "third", "overall", "total", "per", "via", "etc", "all", "any", "some",
+    "much", "just", "even", "still", "through", "because", "before", "after",
+    "under", "over", "among", "them", "onto", "against", "without", "generated",
+    "opportunity", "opportunities", "key", "large", "small", "several", "specific",
+    "help", "helps", "allow", "allows", "used", "makes", "making", "takes",
 }
 
 
 def _tokenize(text: str) -> list[str]:
-    return [tok.lower() for tok in _WORD_RE.findall(text) if len(tok) >= 3 and tok.lower() not in _STOPWORDS]
+    tokens: list[str] = []
+    for raw in _WORD_RE.findall(text):
+        tok = raw.lower()
+        if _NUMBER_ONLY_RE.match(tok):
+            continue
+        if tok in _STOPWORDS:
+            continue
+        if len(tok) < 4 and tok not in _TECHNICAL_SHORT_TERMS:
+            continue
+        tokens.append(tok)
+    return tokens
+
+
+def _is_boilerplate_chunk(text: str, strong_cues_matched: set[str]) -> bool:
+    lowered = " ".join((text or "").lower().split())
+    if any(phrase in lowered for phrase in _BOILERPLATE_PHRASES):
+        # Allow a chunk through only if it has multiple distinct strong research cues.
+        return len(strong_cues_matched) < 2
+    if lowered.count("http://") + lowered.count("https://") + lowered.count("doi.org") >= 2 and len(strong_cues_matched) == 0:
+        return True
+    return False
+
+
+def _clean_overlap_prefix(text: str) -> str:
+    compact = " ".join((text or "").split()).strip()
+    # Strip a single orphaned non-word letter left at the start by character-based chunk overlap.
+    compact = re.sub(r"^(?:[b-hj-z]|[\.,;:])\s+", "", compact)
+    return compact
 
 
 def _snippet(text: str, max_chars: int = 240) -> str:
-    compact = " ".join((text or "").split()).strip()
+    compact = _clean_overlap_prefix(text)
     if len(compact) <= max_chars:
         if compact and compact[-1] not in ".!?":
             compact += "."
@@ -153,14 +218,19 @@ def retrieve_document_aspect_evidence(
 ) -> dict[str, list[dict[str, Any]]]:
     """Retrieve aspect-specific evidence strictly from one document's chunks.
 
-    Requires at least one explicit aspect cue match in a chunk before attributing it
-    to an aspect so missing sections (e.g., absent limitations or conclusions) are
-    honestly reported as not specified rather than fabricated.
+    Combines strong/weak aspect cues with document-scoped hybrid relevance scores:
+    - Skips HR/legal/URL-heavy boilerplate chunks.
+    - Accepts a chunk when it has (a) a strong cue with adequate hybrid relevance,
+      or (b) multiple distinct cues with adequate hybrid relevance, or (c) high
+      hybrid relevance (dense + BM25) with at least one cue.
+    - Prevents a single weak chunk from being duplicated across unrelated aspects.
     """
 
-    aspect_evidence: dict[str, list[dict[str, Any]]] = {}
+    raw_by_aspect: dict[str, list[dict[str, Any]]] = {}
     for aspect in COMPARISON_ASPECTS:
-        cues = _ASPECT_CUES[aspect]
+        strong_cues = _STRONG_ASPECT_CUES[aspect]
+        weak_cues = _WEAK_ASPECT_CUES[aspect]
+        all_cues = strong_cues | weak_cues
         aspect_query = _ASPECT_QUERIES[aspect]
         if focus_query and focus_query.strip():
             aspect_query = f"{focus_query.strip()} {aspect_query}"
@@ -169,11 +239,29 @@ def retrieve_document_aspect_evidence(
         candidates: list[dict[str, Any]] = []
         for chunk in doc_chunks:
             chunk_tokens = set(_WORD_RE.findall(chunk.text.lower()))
-            matched_cues = sorted(chunk_tokens & cues)
+            matched_strong = sorted(chunk_tokens & strong_cues)
+            matched_weak = sorted(chunk_tokens & weak_cues)
+            matched_cues = sorted(chunk_tokens & all_cues)
             if not matched_cues:
                 continue
+            if _is_boilerplate_chunk(chunk.text, set(matched_strong)):
+                continue
+
             sc = scores.get(chunk.chunk_id, {"dense_score": 0.0, "bm25_score": 0.0, "hybrid_score": 0.0})
-            aspect_rank_score = sc["hybrid_score"] + min(0.6, 0.15 * len(matched_cues))
+            hybrid = sc["hybrid_score"]
+            dense = sc["dense_score"]
+
+            qualifies = (
+                (len(matched_strong) >= 2)
+                or (len(matched_strong) >= 1 and hybrid >= 0.20)
+                or (len(matched_cues) >= 2 and hybrid >= 0.30)
+                or (dense >= 0.50 and hybrid >= 0.45 and len(matched_cues) >= 1)
+            )
+            if not qualifies:
+                continue
+
+            cue_bonus = min(0.50, 0.20 * len(matched_strong) + 0.08 * len(matched_weak))
+            aspect_rank_score = hybrid + cue_bonus
             candidates.append(
                 {
                     "chunk": chunk,
@@ -183,14 +271,38 @@ def retrieve_document_aspect_evidence(
                     "page_number": chunk.page_number,
                     "text": chunk.text,
                     "score": round(float(aspect_rank_score), 4),
-                    "dense_score": round(float(sc["dense_score"]), 4),
+                    "hybrid_score": round(float(hybrid), 4),
+                    "dense_score": round(float(dense), 4),
                     "bm25_score": round(float(sc["bm25_score"]), 4),
                     "matched_cues": matched_cues,
+                    "matched_strong_cues": matched_strong,
                 }
             )
 
-        candidates.sort(key=lambda item: (item["score"], len(item["matched_cues"]), -item["chunk"].chunk_index), reverse=True)
-        aspect_evidence[aspect] = candidates[:max_per_aspect]
+        candidates.sort(
+            key=lambda item: (item["score"], len(item["matched_strong_cues"]), len(item["matched_cues"]), -item["chunk"].chunk_index),
+            reverse=True,
+        )
+        raw_by_aspect[aspect] = candidates
+
+    # Avoid assigning the same weak chunk (no strong cue) to multiple aspects; keep it under its best aspect.
+    best_aspect_for_weak_chunk: dict[str, tuple[str, float]] = {}
+    for aspect, candidates in raw_by_aspect.items():
+        for item in candidates:
+            if not item["matched_strong_cues"]:
+                cid = item["chunk_id"]
+                prev = best_aspect_for_weak_chunk.get(cid)
+                if prev is None or item["score"] > prev[1]:
+                    best_aspect_for_weak_chunk[cid] = (aspect, item["score"])
+
+    aspect_evidence: dict[str, list[dict[str, Any]]] = {}
+    for aspect in COMPARISON_ASPECTS:
+        filtered = [
+            item
+            for item in raw_by_aspect[aspect]
+            if item["matched_strong_cues"] or best_aspect_for_weak_chunk.get(item["chunk_id"], (None, 0.0))[0] == aspect
+        ]
+        aspect_evidence[aspect] = filtered[:max_per_aspect]
 
     return aspect_evidence
 
@@ -389,12 +501,12 @@ def _build_extractive_comparison(
 
     shared_terms = sorted(
         (term for term, count in term_doc_presence.items() if count >= 2),
-        key=lambda t: (term_doc_presence[t], sum(doc_term_counts[d][t] for d in doc_term_counts), t),
+        key=lambda t: (term_doc_presence[t], sum(doc_term_counts[d][t] for d in doc_term_counts), len(t), t),
         reverse=True,
     )
 
     similarities: list[str] = []
-    if shared_terms:
+    if len(shared_terms) >= 2:
         top_shared = shared_terms[:6]
         cite_nums: list[int] = []
         for summary in doc_summaries:
@@ -408,26 +520,10 @@ def _build_extractive_comparison(
                     break
         cite_suffix = " " + " ".join(f"[{n}]" for n in cite_nums) if cite_nums else ""
         similarities.append(
-            f"Shared concepts appearing across the retrieved document excerpts include: {', '.join(top_shared)}{cite_suffix}."
+            f"Shared domain concepts across the retrieved excerpts: {', '.join(top_shared)}{cite_suffix}."
         )
     else:
-        similarities.append("No strong shared lexical concepts were found across the retrieved document excerpts.")
-
-    # Also note aspects where all selected documents provide evidence vs. lack it.
-    for aspect in COMPARISON_ASPECTS:
-        found_docs = [s for s in doc_summaries if s["aspects"][aspect]["found"]]
-        if len(found_docs) == len(doc_summaries):
-            aspect_cites: list[int] = []
-            for s in found_docs:
-                ev = s["_aspect_raw"].get(aspect, [])
-                if ev and ev[0]["chunk_id"] in chunk_to_unified_idx:
-                    n = chunk_to_unified_idx[ev[0]["chunk_id"]]
-                    if n not in aspect_cites:
-                        aspect_cites.append(n)
-            cite_suffix = " " + " ".join(f"[{n}]" for n in aspect_cites) if aspect_cites else ""
-            similarities.append(
-                f"All selected documents contain retrieved evidence related to {ASPECT_LABELS[aspect].lower()}{cite_suffix}."
-            )
+        similarities.append(NO_SIMILARITIES_MESSAGE)
 
     differences: list[str] = []
     for summary in doc_summaries:

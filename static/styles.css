@@ -641,9 +641,54 @@ button:hover,
   color: #2f8a5e;
 }
 
+.badge-partial {
+  background: rgba(217, 155, 42, 0.18);
+  color: #9e6a11;
+}
+
 .badge-warn {
   background: rgba(216, 85, 69, 0.16);
   color: #c74738;
+}
+
+.markdown-content {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.markdown-content h4,
+.markdown-content h5 {
+  margin: 8px 0 2px;
+  line-height: 1.3;
+}
+
+.markdown-content p {
+  margin: 0;
+  line-height: 1.75;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+  margin: 2px 0 6px;
+  padding-left: 20px;
+  line-height: 1.65;
+}
+
+.markdown-content code {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.88em;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(127, 177, 179, 0.16);
+}
+
+.inline-cite {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.82em;
+  color: var(--accent);
+  font-weight: 500;
 }
 
 .compare-warning {

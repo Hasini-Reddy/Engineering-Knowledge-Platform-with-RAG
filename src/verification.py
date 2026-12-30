@@ -387,16 +387,21 @@ def verify_answer(
     support_ratio = round((supported_count + 0.5 * partial_count) / total_claims, 4)
 
     warnings: list[str] = []
-    if unsupported_count > 0:
-        warnings.append(f"{unsupported_count} claim(s) lack sufficient support in the retrieved evidence.")
     if not citation_validation.all_citations_valid:
         invalid_str = ", ".join(f"[{i}]" for i in citation_validation.invalid_citations)
-        warnings.append(f"Invalid citation marker(s) detected: {invalid_str}.")
+        warnings.append(f"Citation validity issue: marker(s) {invalid_str} do not match any retrieved chunk.")
+    if unsupported_count > 0:
+        warnings.append(
+            f"Evidence support warning: {unsupported_count} claim(s) lack sufficient lexical support in the retrieved evidence."
+        )
     if unfaithful_citation_count > 0 and citation_validation.all_citations_valid:
-        warnings.append(f"{unfaithful_citation_count} claim(s) cite chunk(s) that do not sufficiently support them.")
+        warnings.append(
+            f"Evidence support note: {unfaithful_citation_count} claim(s) have valid citation markers, "
+            "but low heuristic lexical overlap with the cited chunk(s)."
+        )
     if support_ratio < min_support_ratio:
         warnings.append(
-            f"Overall heuristic evidence support ratio ({support_ratio:.2f}) is below threshold ({min_support_ratio:.2f})."
+            f"Evidence support note: overall heuristic overlap ratio ({support_ratio:.2f}) is below threshold ({min_support_ratio:.2f})."
         )
     if has_refusal:
         warnings.append("The answer noted insufficient evidence for part of the question.")
