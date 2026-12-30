@@ -47,6 +47,12 @@ class AppConfig:
     adaptive_weights: dict[str, dict[str, float]] = field(
         default_factory=lambda: {key: dict(val) for key, val in DEFAULT_ADAPTIVE_WEIGHTS.items()}
     )
+    enable_query_decomposition: bool = True
+    max_subqueries: int = 4
+    enable_answer_verification: bool = True
+    verification_supported_threshold: float = 0.55
+    verification_partial_threshold: float = 0.30
+    verification_min_support_ratio: float = 0.60
 
 
 def _load_yaml(project_root: Path) -> dict[str, Any]:
@@ -65,6 +71,7 @@ def load_config(project_root: Path | None = None) -> AppConfig:
     llm = payload.get("llm", {})
     paths = payload.get("paths", {})
     logging_cfg = payload.get("logging", {})
+    verification_cfg = payload.get("verification", {})
 
     return AppConfig(
         project_root=root,
@@ -136,4 +143,22 @@ def load_config(project_root: Path | None = None) -> AppConfig:
             }
             for query_type in ("keyword", "semantic", "mixed")
         },
+        enable_query_decomposition=str(
+            os.getenv("ENABLE_QUERY_DECOMPOSITION", verification_cfg.get("enable_query_decomposition", True))
+        ).lower()
+        in {"1", "true", "yes"},
+        max_subqueries=int(os.getenv("MAX_SUBQUERIES", verification_cfg.get("max_subqueries", 4))),
+        enable_answer_verification=str(
+            os.getenv("ENABLE_ANSWER_VERIFICATION", verification_cfg.get("enable_answer_verification", True))
+        ).lower()
+        in {"1", "true", "yes"},
+        verification_supported_threshold=float(
+            os.getenv("VERIFICATION_SUPPORTED_THRESHOLD", verification_cfg.get("supported_threshold", 0.55))
+        ),
+        verification_partial_threshold=float(
+            os.getenv("VERIFICATION_PARTIAL_THRESHOLD", verification_cfg.get("partial_threshold", 0.30))
+        ),
+        verification_min_support_ratio=float(
+            os.getenv("VERIFICATION_MIN_SUPPORT_RATIO", verification_cfg.get("min_support_ratio", 0.60))
+        ),
     )

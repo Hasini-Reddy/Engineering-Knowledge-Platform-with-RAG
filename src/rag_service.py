@@ -27,8 +27,10 @@ from legacy_tfidf import LegacyTFIDFRetriever
 from llm import AnswerGenerator
 from models import ChunkRecord
 from pdf_utils import extract_pdf_pages, sha256_bytes
+from query_decomposition import decompose_query, merge_subquery_evidence
 from reranking import create_reranker
 from vector_store import BaseVectorStore, create_vector_store
+from verification import verify_answer as run_answer_verification
 
 
 logger = logging.getLogger(__name__)
@@ -361,10 +363,88 @@ class RAGService:
             return []
         return self.legacy_retriever.search(question, top_k=top_k or self.config.default_top_k)
 
-    def ask(self, question: str, top_k: int | None = None, conversation_id: str | None = None) -> dict[str, Any]:
+    def retrieve_with_decomposition(
+        self,
+        question: str,
+        top_k: int | None = None,
+        conversation_context: str = "",
+        retrieval_mode: str | None = None,
+        enable_decomposition: bool | None = None,
+    ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        resolved_top_k = top_k or self.config.default_top_k
+        use_decomposition = (
+            self.config.enable_query_decomposition if enable_decomposition is None else enable_decomposition
+        )
+        if not use_decomposition:
+            items = self.retrieve_with_metadata(
+                question,
+                top_k=resolved_top_k,
+                conversation_context=conversation_context,
+                retrieval_mode=retrieval_mode,
+            )
+            for item in items:
+                item.setdefault("matched_subqueries", [question])
+                item.setdefault("subquery_coverage", 1.0)
+            return items, {
+                "original_query": question,
+                "is_complex": False,
+                "subqueries": [question],
+                "reasons": ["decomposition_disabled"],
+            }
+
+        decomposition = decompose_query(question, max_subqueries=self.config.max_subqueries)
+        if not decomposition.is_complex or len(decomposition.subqueries) <= 1:
+            items = self.retrieve_with_metadata(
+                question,
+                top_k=resolved_top_k,
+                conversation_context=conversation_context,
+                retrieval_mode=retrieval_mode,
+            )
+            for item in items:
+                item.setdefault("matched_subqueries", [question])
+                item.setdefault("subquery_coverage", 1.0)
+            return items, decomposition.to_dict()
+
+        per_subquery_results: list[tuple[str, list[dict[str, Any]]]] = []
+        for subquery in decomposition.subqueries:
+            sub_items = self.retrieve_with_metadata(
+                subquery,
+                top_k=resolved_top_k,
+                conversation_context=conversation_context,
+                retrieval_mode=retrieval_mode,
+            )
+            per_subquery_results.append((subquery, sub_items))
+
+        merged = merge_subquery_evidence(per_subquery_results, top_k=resolved_top_k)
+        return merged, decomposition.to_dict()
+
+    def verify_answer(self, answer: str, retrieved_chunks: list[ChunkRecord]) -> dict[str, Any]:
+        result = run_answer_verification(
+            answer,
+            retrieved_chunks,
+            supported_threshold=self.config.verification_supported_threshold,
+            partial_threshold=self.config.verification_partial_threshold,
+            min_support_ratio=self.config.verification_min_support_ratio,
+        )
+        return result.to_dict()
+
+    def ask(
+        self,
+        question: str,
+        top_k: int | None = None,
+        conversation_id: str | None = None,
+        retrieval_mode: str | None = None,
+        enable_decomposition: bool | None = None,
+    ) -> dict[str, Any]:
         conversation = self.conversations.get_or_create(conversation_id)
         conversation_context = self.conversations.build_context(conversation.conversation_id)
-        retrieved_details = self.retrieve_with_metadata(question, top_k=top_k, conversation_context=conversation_context)
+        retrieved_details, decomposition = self.retrieve_with_decomposition(
+            question,
+            top_k=top_k,
+            conversation_context=conversation_context,
+            retrieval_mode=retrieval_mode,
+            enable_decomposition=enable_decomposition,
+        )
         retrieved = [
             (item["chunk"], float(item.get("reranker_score", item.get("fused_score", 0.0))))
             for item in retrieved_details
@@ -372,6 +452,12 @@ class RAGService:
         start = time.perf_counter()
         answer = self.answer_generator.generate(question, retrieved, conversation_context=conversation_context)
         self._record_latency("answer_latency_ms", (time.perf_counter() - start) * 1000)
+
+        verification = (
+            self.verify_answer(answer, [chunk for chunk, _ in retrieved])
+            if self.config.enable_answer_verification
+            else None
+        )
 
         citations = []
         for idx, item in enumerate(retrieved_details, start=1):
@@ -410,8 +496,14 @@ class RAGService:
             "answer": answer,
             "citations": citations,
             "mode": "hybrid_rag" if self.config.enable_hybrid_retrieval else "semantic_rag",
-            "retrieval_mode": retrieved_details[0].get("retrieval_mode") if retrieved_details else self._resolve_retrieval_mode(),
+            "retrieval_mode": retrieved_details[0].get("retrieval_mode") if retrieved_details else self._resolve_retrieval_mode(retrieval_mode),
             "query_type": retrieved_details[0].get("query_type") if retrieved_details else classify_query(question).query_type,
+            "subqueries": decomposition["subqueries"],
+            "query_decomposition": decomposition,
+            "verification": verification,
+            "insufficient_evidence": verification["insufficient_evidence"] if verification else False,
+            "warning": verification["warning"] if verification else None,
+            "citation_validation": verification["citation_validation"] if verification else None,
             "conversation_id": updated_conversation.conversation_id,
             "conversation_summary": updated_conversation.summary,
             "conversation_turns": [turn.to_dict() for turn in updated_conversation.turns],
@@ -432,6 +524,8 @@ class RAGService:
                     "bm25_weight": self._round_optional(item.get("bm25_weight")),
                     "query_type": item.get("query_type"),
                     "retrieval_mode": item.get("retrieval_mode"),
+                    "matched_subqueries": item.get("matched_subqueries", [question]),
+                    "subquery_coverage": item.get("subquery_coverage", 1.0),
                     "reranker_score": round(float(item.get("reranker_score", item.get("fused_score", 0.0))), 4),
                     "metadata": item["chunk"].metadata,
                 }
@@ -440,11 +534,22 @@ class RAGService:
         }
 
     def ask_stream(
-        self, question: str, top_k: int | None = None, conversation_id: str | None = None
+        self,
+        question: str,
+        top_k: int | None = None,
+        conversation_id: str | None = None,
+        retrieval_mode: str | None = None,
+        enable_decomposition: bool | None = None,
     ) -> tuple[dict[str, Any], Any]:
         conversation = self.conversations.get_or_create(conversation_id)
         conversation_context = self.conversations.build_context(conversation.conversation_id)
-        retrieved_details = self.retrieve_with_metadata(question, top_k=top_k, conversation_context=conversation_context)
+        retrieved_details, decomposition = self.retrieve_with_decomposition(
+            question,
+            top_k=top_k,
+            conversation_context=conversation_context,
+            retrieval_mode=retrieval_mode,
+            enable_decomposition=enable_decomposition,
+        )
         retrieved = [
             (item["chunk"], float(item.get("reranker_score", item.get("fused_score", 0.0))))
             for item in retrieved_details
@@ -478,8 +583,10 @@ class RAGService:
         metadata = {
             "question": question,
             "mode": "hybrid_rag" if self.config.enable_hybrid_retrieval else "semantic_rag",
-            "retrieval_mode": retrieved_details[0].get("retrieval_mode") if retrieved_details else self._resolve_retrieval_mode(),
+            "retrieval_mode": retrieved_details[0].get("retrieval_mode") if retrieved_details else self._resolve_retrieval_mode(retrieval_mode),
             "query_type": retrieved_details[0].get("query_type") if retrieved_details else classify_query(question).query_type,
+            "subqueries": decomposition["subqueries"],
+            "query_decomposition": decomposition,
             "conversation_id": conversation.conversation_id,
             "citations": citations,
             "retrieved_chunks": [
@@ -499,6 +606,8 @@ class RAGService:
                     "bm25_weight": self._round_optional(item.get("bm25_weight")),
                     "query_type": item.get("query_type"),
                     "retrieval_mode": item.get("retrieval_mode"),
+                    "matched_subqueries": item.get("matched_subqueries", [question]),
+                    "subquery_coverage": item.get("subquery_coverage", 1.0),
                     "reranker_score": round(float(item.get("reranker_score", item.get("fused_score", 0.0))), 4),
                     "metadata": item["chunk"].metadata,
                 }

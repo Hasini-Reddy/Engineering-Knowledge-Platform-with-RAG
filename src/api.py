@@ -19,6 +19,7 @@ class AskRequest(BaseModel):
     use_legacy_tfidf: bool = False
     conversation_id: str | None = None
     retrieval_mode: Literal["legacy_rrf", "fixed", "adaptive"] | None = None
+    enable_decomposition: bool | None = None
 
 
 class RebuildRequest(BaseModel):
@@ -105,7 +106,13 @@ def create_app() -> FastAPI:
                 "answer": "Legacy TF-IDF mode returns retrieval results only. Use semantic mode for LLM-backed answers.",
                 "citations": [],
             }
-        return service.ask(request.question, top_k=request.top_k, conversation_id=request.conversation_id)
+        return service.ask(
+            request.question,
+            top_k=request.top_k,
+            conversation_id=request.conversation_id,
+            retrieval_mode=request.retrieval_mode,
+            enable_decomposition=request.enable_decomposition,
+        )
 
     @app.post("/api/ask-stream")
     def ask_stream(request: AskRequest) -> StreamingResponse:
@@ -116,7 +123,16 @@ def create_app() -> FastAPI:
             request.question,
             top_k=request.top_k,
             conversation_id=request.conversation_id,
+            retrieval_mode=request.retrieval_mode,
+            enable_decomposition=request.enable_decomposition,
         )
+
+        chunk_lookup = {chunk.chunk_id: chunk for chunk in service.chunk_records}
+        ordered_chunks = [
+            chunk_lookup[item["chunk_id"]]
+            for item in metadata["retrieved_chunks"]
+            if item["chunk_id"] in chunk_lookup
+        ]
 
         def event_stream():
             answer_parts: list[str] = []
@@ -126,6 +142,11 @@ def create_app() -> FastAPI:
                 yield f"event: delta\ndata: {json.dumps({'delta': delta})}\n\n"
 
             full_answer = "".join(answer_parts).strip()
+            verification = (
+                service.verify_answer(full_answer, ordered_chunks)
+                if service.config.enable_answer_verification
+                else None
+            )
             updated = service.conversations.append_turn(
                 metadata["conversation_id"],
                 question=request.question,
@@ -136,6 +157,10 @@ def create_app() -> FastAPI:
                 "answer": full_answer,
                 "conversation_summary": updated.summary,
                 "conversation_turns": [turn.to_dict() for turn in updated.turns],
+                "verification": verification,
+                "insufficient_evidence": verification["insufficient_evidence"] if verification else False,
+                "warning": verification["warning"] if verification else None,
+                "citation_validation": verification["citation_validation"] if verification else None,
             }
             yield f"event: done\ndata: {json.dumps(done_payload)}\n\n"
 
@@ -143,16 +168,19 @@ def create_app() -> FastAPI:
 
     @app.post("/api/retrieve")
     def retrieve(request: AskRequest) -> dict:
-        items = service.retrieve_with_metadata(
+        items, decomposition = service.retrieve_with_decomposition(
             request.question,
             top_k=request.top_k,
             conversation_context=service.conversations.build_context(request.conversation_id),
             retrieval_mode=request.retrieval_mode,
+            enable_decomposition=request.enable_decomposition,
         )
         return {
             "question": request.question,
             "retrieval_mode": items[0].get("retrieval_mode") if items else service._resolve_retrieval_mode(request.retrieval_mode),
             "query_type": items[0].get("query_type") if items else None,
+            "subqueries": decomposition["subqueries"],
+            "query_decomposition": decomposition,
             "chunks": [
                 {
                     "chunk_id": item["chunk"].chunk_id,
@@ -170,6 +198,8 @@ def create_app() -> FastAPI:
                     "bm25_weight": service._round_optional(item.get("bm25_weight")),
                     "query_type": item.get("query_type"),
                     "retrieval_mode": item.get("retrieval_mode"),
+                    "matched_subqueries": item.get("matched_subqueries", [request.question]),
+                    "subquery_coverage": item.get("subquery_coverage", 1.0),
                     "reranker_score": round(float(item.get("reranker_score", item.get("fused_score", 0.0))), 4),
                 }
                 for item in items

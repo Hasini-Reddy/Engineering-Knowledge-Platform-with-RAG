@@ -49,6 +49,14 @@ llm:
   max_context_chunks: 5
   max_conversation_turns: 4
 
+verification:
+  enable_query_decomposition: true
+  max_subqueries: 4
+  enable_answer_verification: true
+  supported_threshold: 0.55
+  partial_threshold: 0.30
+  min_support_ratio: 0.60
+
 paths:
   raw_dir: data/raw
   uploaded_raw_dir: data/uploaded_raw
