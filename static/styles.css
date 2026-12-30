@@ -534,6 +534,258 @@ button:hover,
   background: rgba(216, 85, 69, 0.16);
 }
 
+.compare-selector {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.compare-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.compare-option input {
+  flex-shrink: 0;
+}
+
+.compare-option-name {
+  flex: 1 1 0%;
+  min-width: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compare-option-meta {
+  flex-shrink: 0;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.compare-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-top: 16px;
+  margin-bottom: 12px;
+}
+
+.compare-focus-wrap {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.compare-focus-wrap input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel-2);
+  color: var(--ink);
+  padding: 12px 14px;
+  font: inherit;
+}
+
+.compare-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.compare-buttons button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.compare-results {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.compare-results .answer-text,
+.compare-results .citation-item strong,
+.compare-doc-header strong {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.compare-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.badge-ok {
+  background: rgba(66, 165, 118, 0.16);
+  color: #2f8a5e;
+}
+
+.badge-warn {
+  background: rgba(216, 85, 69, 0.16);
+  color: #c74738;
+}
+
+.compare-warning {
+  margin: 8px 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(216, 85, 69, 0.35);
+  background: rgba(216, 85, 69, 0.08);
+  color: #c74738;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.compare-synth-grid,
+.summary-aspects-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.compare-synth-box,
+.summary-aspect,
+.compare-doc-card {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.04);
+  min-width: 0;
+}
+
+.compare-synth-box h4,
+.summary-aspect strong {
+  margin: 0 0 8px;
+  display: block;
+}
+
+.compare-synth-box ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.summary-aspect p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.compare-summaries-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.compare-doc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.comparison-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.comparison-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  min-width: 540px;
+}
+
+.comparison-table th,
+.comparison-table td {
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.comparison-table th:last-child,
+.comparison-table td:last-child {
+  border-right: 0;
+}
+
+.comparison-table tr:last-child th,
+.comparison-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.comparison-table thead th {
+  background: var(--panel-2);
+  font-size: 0.85rem;
+}
+
+.comparison-table tbody th {
+  width: 130px;
+  background: rgba(127, 177, 179, 0.08);
+  font-size: 0.86rem;
+}
+
+.comparison-table td p {
+  margin: 0 0 8px;
+}
+
+.mini-cites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mini-cite {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(127, 177, 179, 0.14);
+  color: var(--muted);
+}
+
+.muted-italic {
+  color: var(--muted);
+  font-style: italic;
+}
+
+@media (max-width: 760px) {
+  .compare-synth-grid,
+  .summary-aspects-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .progress-shell {
   flex: 1;
   min-width: 180px;

@@ -21,6 +21,11 @@ from bm25 import BM25Retriever
 from chunking import RecursiveChunker
 from conversation import ConversationManager
 from config import AppConfig, load_config
+from document_analysis import (
+    compare_document_records,
+    strip_internal_summary_fields,
+    summarize_document_record,
+)
 from document_store import DocumentRegistry
 from embeddings import BaseEmbedder, create_embedder
 from legacy_tfidf import LegacyTFIDFRetriever
@@ -427,6 +432,30 @@ class RAGService:
             min_support_ratio=self.config.verification_min_support_ratio,
         )
         return result.to_dict()
+
+    def summarize_document(
+        self,
+        document_id: str,
+        top_k: int = 6,
+        focus_query: str | None = None,
+    ) -> dict[str, Any] | None:
+        summary = summarize_document_record(self, document_id, top_k=top_k, focus_query=focus_query)
+        if summary is None:
+            return None
+        return strip_internal_summary_fields(summary)
+
+    def compare_documents(
+        self,
+        document_ids: list[str],
+        focus_query: str | None = None,
+        top_k_per_doc: int = 6,
+    ) -> dict[str, Any]:
+        return compare_document_records(
+            self,
+            document_ids,
+            focus_query=focus_query,
+            top_k_per_doc=top_k_per_doc,
+        )
 
     def ask(
         self,

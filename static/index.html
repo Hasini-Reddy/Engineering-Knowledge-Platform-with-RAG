@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=5">
 </head>
 <body>
   <div class="mesh"></div>
@@ -158,6 +158,30 @@
             </div>
           </article>
         </section>
+        <article class="card compare-card">
+          <div class="section-heading">
+            <div>
+              <h2>Compare and summarize documents</h2>
+              <p class="section-copy">Select two or more indexed documents to compare objectives, methodologies, findings, limitations, and conclusions — or summarize individual documents strictly from their own evidence.</p>
+            </div>
+            <span class="mono-tag">POST /api/compare-documents</span>
+          </div>
+          <div id="compare-selector" class="compare-selector">
+            <div class="status-message">Loading indexed documents...</div>
+          </div>
+          <div class="compare-controls">
+            <div class="compare-focus-wrap">
+              <label class="field-label" for="compare-focus">Optional focus query</label>
+              <input id="compare-focus" type="text" placeholder="e.g., evaluation metrics, failure modes, or mitigation methods">
+            </div>
+            <div class="compare-buttons">
+              <button id="summarize-selected-button" class="ghost-button" type="button" disabled>Summarize selected</button>
+              <button id="compare-selected-button" type="button" disabled>Compare selected</button>
+            </div>
+          </div>
+          <div id="compare-status" class="status-message">Select 1 or more documents to summarize, or 2 or more to compare.</div>
+          <div id="compare-results" class="compare-results hidden"></div>
+        </article>
       </section>
 
       <aside class="column column-side">
@@ -204,6 +228,6 @@
     </main>
   </div>
 
-  <script src="/app.js?v=2"></script>
+  <script src="/app.js?v=3"></script>
 </body>
 </html>

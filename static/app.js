@@ -2,6 +2,7 @@ const state = {
   selectedFiles: [],
   history: [],
   selectedDocumentId: null,
+  selectedCompareIds: [],
   conversationId: localStorage.getItem("rag-conversation-id") || null,
 };
 
@@ -29,6 +30,12 @@ const evidenceList = document.getElementById("evidence-list");
 const historyList = document.getElementById("history-list");
 const documentsList = document.getElementById("documents-list");
 const documentViewer = document.getElementById("document-viewer");
+const compareSelector = document.getElementById("compare-selector");
+const compareFocusInput = document.getElementById("compare-focus");
+const summarizeSelectedButton = document.getElementById("summarize-selected-button");
+const compareSelectedButton = document.getElementById("compare-selected-button");
+const compareStatus = document.getElementById("compare-status");
+const compareResults = document.getElementById("compare-results");
 const themeToggle = document.getElementById("theme-toggle");
 const clearConversationButton = document.getElementById("clear-conversation");
 
@@ -215,6 +222,257 @@ async function loadDashboard() {
 
   renderMetrics(metrics, corpus);
   renderDocuments(docs.documents);
+  renderCompareSelector(docs.documents);
+}
+
+function setCompareStatus(message, isError = false) {
+  compareStatus.textContent = message;
+  compareStatus.classList.toggle("error-state", isError);
+}
+
+function updateCompareButtons() {
+  const count = state.selectedCompareIds.length;
+  summarizeSelectedButton.disabled = count < 1;
+  compareSelectedButton.disabled = count < 2;
+}
+
+function renderCompareSelector(documents) {
+  const validIds = new Set(documents.map((doc) => doc.document_id));
+  state.selectedCompareIds = state.selectedCompareIds.filter((id) => validIds.has(id));
+  compareSelector.innerHTML = "";
+
+  if (!documents.length) {
+    compareSelector.innerHTML = '<div class="status-message">No documents available to compare.</div>';
+    updateCompareButtons();
+    return;
+  }
+
+  documents.forEach((doc) => {
+    const label = document.createElement("label");
+    label.className = "compare-option";
+    const checked = state.selectedCompareIds.includes(doc.document_id);
+    const typeBadge = doc.is_uploaded ? '<span class="badge badge-accent">uploaded</span>' : '<span class="badge">base</span>';
+    label.innerHTML = `
+      <input type="checkbox" value="${escapeHtml(doc.document_id)}" ${checked ? "checked" : ""}>
+      <span class="compare-option-name" title="${escapeHtml(doc.source_filename)}">${escapeHtml(doc.source_filename)}</span>
+      <span class="compare-option-meta">${doc.chunk_count} chunks${doc.page_count ? ` | ${doc.page_count}p` : ""}</span>
+      ${typeBadge}
+    `;
+    const checkbox = label.querySelector("input");
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) {
+        if (!state.selectedCompareIds.includes(doc.document_id)) {
+          state.selectedCompareIds.push(doc.document_id);
+        }
+      } else {
+        state.selectedCompareIds = state.selectedCompareIds.filter((id) => id !== doc.document_id);
+      }
+      updateCompareButtons();
+      setCompareStatus(`${state.selectedCompareIds.length} document(s) selected.`);
+    });
+    compareSelector.appendChild(label);
+  });
+  updateCompareButtons();
+}
+
+function renderVerificationBanner(verification, generationMode) {
+  const modeLabel = escapeHtml(generationMode || "extractive");
+  if (!verification) {
+    return `<div class="compare-meta-row"><span class="badge">mode: ${modeLabel}</span></div>`;
+  }
+  const grounded = Boolean(verification.is_grounded);
+  const badgeClass = grounded ? "badge badge-ok" : "badge badge-warn";
+  const badgeText = grounded ? "heuristic check: grounded" : "heuristic check: warning";
+  const ratio = Number(verification.support_ratio ?? 0).toFixed(2);
+  const warningHtml = verification.warning
+    ? `<div class="compare-warning">${escapeHtml(verification.warning)}</div>`
+    : "";
+  return `
+    <div class="compare-meta-row">
+      <span class="badge">mode: ${modeLabel}</span>
+      <span class="${badgeClass}">${badgeText}</span>
+      <span class="meta-line">overlap ratio ${ratio} (${verification.supported_claim_count} supported, ${verification.partially_supported_claim_count} partial, ${verification.unsupported_claim_count} unsupported)</span>
+    </div>
+    ${warningHtml}
+    <div class="meta-line">Note: verification uses heuristic lexical/numeric overlap, not proof of factual correctness.</div>
+  `;
+}
+
+function renderUnifiedCitations(citations) {
+  if (!citations || !citations.length) {
+    return '<div class="status-message">No citations available.</div>';
+  }
+  return `
+    <ul class="citation-list">
+      ${citations
+        .map(
+          (c) => `
+        <li class="citation-item">
+          <strong>[${c.citation_number}] ${escapeHtml(c.source)}</strong>
+          <span class="meta-line">doc ${escapeHtml(c.document_id)} | chunk ${escapeHtml(c.chunk_id)} | page ${c.page_number ?? "n/a"}</span>
+        </li>`
+        )
+        .join("")}
+    </ul>
+  `;
+}
+
+function renderDocumentSummaryCard(summary) {
+  const aspectsHtml = Object.entries(summary.aspects || {})
+    .map(
+      ([aspect, detail]) => `
+      <div class="summary-aspect">
+        <strong>${escapeHtml(aspect.charAt(0).toUpperCase() + aspect.slice(1))}</strong>
+        <p class="${detail.found ? "" : "muted-italic"}">${escapeHtml(detail.summary)}</p>
+      </div>`
+    )
+    .join("");
+
+  return `
+    <article class="compare-doc-card">
+      <div class="compare-doc-header">
+        <strong title="${escapeHtml(summary.source_filename)}">${escapeHtml(summary.source_filename)}</strong>
+        <span class="meta-line">${summary.chunk_count} chunks${summary.page_count ? ` | ${summary.page_count} page(s)` : ""}</span>
+      </div>
+      ${renderVerificationBanner(summary.verification, summary.generation_mode)}
+      <p class="answer-text">${escapeHtml(summary.summary)}</p>
+      <div class="summary-aspects-grid">${aspectsHtml}</div>
+      <div class="subsection">
+        <h4>Citations</h4>
+        ${renderUnifiedCitations(summary.citations)}
+      </div>
+    </article>
+  `;
+}
+
+function renderComparisonPayload(payload) {
+  const docs = payload.documents || [];
+  const matrix = payload.comparison_matrix || [];
+  const headerCols = docs
+    .map((doc) => `<th title="${escapeHtml(doc.source_filename)}">${escapeHtml(doc.source_filename)}</th>`)
+    .join("");
+  const bodyRows = matrix
+    .map((row) => {
+      const cells = docs
+        .map((doc) => {
+          const entry = (row.entries || {})[doc.document_id];
+          if (!entry || !entry.found) {
+            return `<td class="muted-italic">Not specified in the retrieved evidence.</td>`;
+          }
+          const tags = (entry.evidence || [])
+            .map(
+              (ev) =>
+                `<span class="mini-cite">[${ev.citation_number}] ${escapeHtml(ev.chunk_id)} (p.${ev.page_number ?? "n/a"})</span>`
+            )
+            .join(" ");
+          return `<td><p>${escapeHtml(entry.summary)}</p><div class="mini-cites">${tags}</div></td>`;
+        })
+        .join("");
+      return `<tr><th>${escapeHtml(row.label)}</th>${cells}</tr>`;
+    })
+    .join("");
+
+  const simItems = (payload.similarities || []).map((line) => `<li>${escapeHtml(line)}</li>`).join("");
+  const diffItems = (payload.differences || []).map((line) => `<li>${escapeHtml(line)}</li>`).join("");
+  const summariesHtml = docs.map((doc) => renderDocumentSummaryCard(doc)).join("");
+
+  compareResults.innerHTML = `
+    <div class="subsection">
+      <h3>Comparison synthesis</h3>
+      ${renderVerificationBanner(payload.verification, payload.generation_mode)}
+      <p class="answer-text">${escapeHtml(payload.comparison_summary)}</p>
+    </div>
+    <div class="compare-synth-grid">
+      <div class="compare-synth-box">
+        <h4>Similarities</h4>
+        <ul>${simItems}</ul>
+      </div>
+      <div class="compare-synth-box">
+        <h4>Differences</h4>
+        <ul>${diffItems}</ul>
+      </div>
+    </div>
+    <div class="subsection">
+      <h3>Comparison matrix</h3>
+      <div class="comparison-table-wrap">
+        <table class="comparison-table">
+          <thead><tr><th>Aspect</th>${headerCols}</tr></thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+      </div>
+    </div>
+    <div class="subsection">
+      <h3>Document-wise summaries</h3>
+      <div class="compare-summaries-list">${summariesHtml}</div>
+    </div>
+    <div class="subsection">
+      <h3>Unified comparison citations</h3>
+      ${renderUnifiedCitations(payload.citations)}
+    </div>
+  `;
+  compareResults.classList.remove("hidden");
+}
+
+async function handleSummarizeSelected() {
+  if (!state.selectedCompareIds.length) {
+    setCompareStatus("Select at least one document to summarize.", true);
+    return;
+  }
+  summarizeSelectedButton.disabled = true;
+  compareSelectedButton.disabled = true;
+  setCompareStatus(`Summarizing ${state.selectedCompareIds.length} document(s)...`);
+  try {
+    const focusQuery = compareFocusInput.value.trim() || null;
+    const summaries = await Promise.all(
+      state.selectedCompareIds.map((docId) =>
+        fetchJson("/api/summarize-document", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ document_id: docId, top_k: 6, focus_query: focusQuery }),
+        })
+      )
+    );
+    compareResults.innerHTML = `
+      <div class="subsection">
+        <h3>Document-wise summaries</h3>
+        <div class="compare-summaries-list">${summaries.map((s) => renderDocumentSummaryCard(s)).join("")}</div>
+      </div>
+    `;
+    compareResults.classList.remove("hidden");
+    setCompareStatus(`Generated ${summaries.length} grounded document summary(ies).`);
+  } catch (error) {
+    setCompareStatus(error.message || "Document summarization failed.", true);
+  } finally {
+    updateCompareButtons();
+  }
+}
+
+async function handleCompareSelected() {
+  if (state.selectedCompareIds.length < 2) {
+    setCompareStatus("Select at least two documents to compare.", true);
+    return;
+  }
+  summarizeSelectedButton.disabled = true;
+  compareSelectedButton.disabled = true;
+  setCompareStatus(`Comparing ${state.selectedCompareIds.length} documents across objectives, methodologies, findings, limitations, and conclusions...`);
+  try {
+    const focusQuery = compareFocusInput.value.trim() || null;
+    const payload = await fetchJson("/api/compare-documents", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        document_ids: state.selectedCompareIds,
+        focus_query: focusQuery,
+        top_k_per_doc: 6,
+      }),
+    });
+    renderComparisonPayload(payload);
+    setCompareStatus(`Compared ${payload.documents.length} documents using ${payload.generation_mode} mode.`);
+  } catch (error) {
+    setCompareStatus(error.message || "Document comparison failed.", true);
+  } finally {
+    updateCompareButtons();
+  }
 }
 
 function renderSelectedFiles() {
@@ -602,6 +860,8 @@ pdfInput.addEventListener("change", (event) => selectFiles(event.target.files));
 clearSelectedFilesButton.addEventListener("click", clearSelectedFiles);
 uploadButton.addEventListener("click", handleUpload);
 askForm.addEventListener("submit", handleAsk);
+summarizeSelectedButton.addEventListener("click", handleSummarizeSelected);
+compareSelectedButton.addEventListener("click", handleCompareSelected);
 themeToggle.addEventListener("click", toggleTheme);
 clearConversationButton.addEventListener("click", clearConversation);
 

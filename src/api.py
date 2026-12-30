@@ -26,6 +26,18 @@ class RebuildRequest(BaseModel):
     force: bool = True
 
 
+class SummarizeDocumentRequest(BaseModel):
+    document_id: str = Field(..., min_length=1)
+    top_k: int = Field(default=6, ge=1, le=15)
+    focus_query: str | None = None
+
+
+class CompareDocumentsRequest(BaseModel):
+    document_ids: list[str] = Field(..., min_length=2)
+    focus_query: str | None = None
+    top_k_per_doc: int = Field(default=6, ge=1, le=12)
+
+
 def create_app() -> FastAPI:
     config = load_config()
     service = build_service()
@@ -219,6 +231,30 @@ def create_app() -> FastAPI:
         if not deleted:
             raise HTTPException(status_code=404, detail="Conversation not found.")
         return {"deleted": True, "conversation_id": conversation_id}
+
+    @app.post("/api/summarize-document")
+    def summarize_document(request: SummarizeDocumentRequest) -> dict:
+        result = service.summarize_document(
+            request.document_id,
+            top_k=request.top_k,
+            focus_query=request.focus_query,
+        )
+        if result is None:
+            raise HTTPException(status_code=404, detail=f"Document '{request.document_id}' not found.")
+        return result
+
+    @app.post("/api/compare-documents")
+    def compare_documents(request: CompareDocumentsRequest) -> dict:
+        try:
+            return service.compare_documents(
+                request.document_ids,
+                focus_query=request.focus_query,
+                top_k_per_doc=request.top_k_per_doc,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @app.post("/api/rebuild-index")
     def rebuild_index(_: RebuildRequest) -> dict:

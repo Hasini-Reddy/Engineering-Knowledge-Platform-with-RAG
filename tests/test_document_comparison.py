@@ -1,0 +1,275 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import types
+
+from fastapi.testclient import TestClient
+import pytest
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+import api as api_module
+from config import AppConfig
+from document_analysis import COMPARISON_ASPECTS, NOT_SPECIFIED_MESSAGE
+from rag_service import RAGService
+
+
+def _make_config(tmp_path: Path, vector_store: str = "numpy", llm_provider: str = "extractive") -> AppConfig:
+    raw_dir = tmp_path / "raw"
+    uploaded_raw_dir = tmp_path / "uploaded_raw"
+    uploads_dir = tmp_path / "uploads"
+    processed_dir = tmp_path / "processed"
+    index_dir = tmp_path / "index"
+    reports_dir = tmp_path / "reports"
+    for directory in (raw_dir, uploaded_raw_dir, uploads_dir, processed_dir, index_dir, reports_dir):
+        directory.mkdir(parents=True, exist_ok=True)
+
+    (raw_dir / "base_manual.txt").write_text(
+        "Objective: provide baseline actuator lag inspection guidance. "
+        "Methodology: compare command signals and deflection timing logs.",
+        encoding="utf-8",
+    )
+
+    (uploaded_raw_dir / "paper_alpha.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "paper_alpha.pdf",
+                "source_path": str(uploads_dir / "paper_alpha.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": "Our objective is to improve hybrid retrieval precision for engineering manuals.",
+                    },
+                    {
+                        "page_number": 2,
+                        "text": "Methodology uses BM25 and FAISS vector search inside a unified retrieval framework.",
+                    },
+                    {
+                        "page_number": 3,
+                        "text": "Evaluation results show improved recall and reduced latency on benchmark queries.",
+                    },
+                    {
+                        "page_number": 4,
+                        "text": "A key limitation is sensitivity to scanned PDFs without OCR preprocessing.",
+                    },
+                    {
+                        "page_number": 5,
+                        "text": "Conclusion: hybrid retrieval strengthens traceability for future technical assistants.",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    # paper_beta intentionally omits limitations and conclusions to verify missing-aspect honesty.
+    (uploaded_raw_dir / "paper_beta.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "paper_beta.pdf",
+                "source_path": str(uploads_dir / "paper_beta.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": "The goal of this study is reliable citation grounding for customs clearance assistants.",
+                    },
+                    {
+                        "page_number": 2,
+                        "text": "Our approach combines BM25 lexical matching with hypergraph visualization indexing.",
+                    },
+                    {
+                        "page_number": 3,
+                        "text": "Findings demonstrate accurate retrieval performance across structured tariff tables.",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    return AppConfig(
+        project_root=tmp_path,
+        raw_dir=raw_dir,
+        uploaded_raw_dir=uploaded_raw_dir,
+        uploads_dir=uploads_dir,
+        processed_dir=processed_dir,
+        index_dir=index_dir,
+        reports_dir=reports_dir,
+        api_prefix="/api",
+        app_name="Test App",
+        chunk_size=260,
+        chunk_overlap=0,
+        chunk_separators=["\n\n", "\n", ". ", " "],
+        default_top_k=5,
+        retrieval_candidate_pool=20,
+        embedding_model_name="missing-local-model",
+        enable_hybrid_retrieval=True,
+        reranker_model_name="disabled-reranker",
+        vector_store_preference=vector_store,
+        enable_reranking=False,
+        llm_provider=llm_provider,
+        llm_model="gemma3:4b" if llm_provider == "ollama" else "local-extractive",
+        openai_api_key="",
+        openai_base_url="",
+        ollama_base_url="http://localhost:11434",
+        llm_temperature=0.0,
+        max_context_chunks=5,
+        max_conversation_turns=4,
+        log_level="INFO",
+    )
+
+
+def test_summarize_document_preserves_metadata_and_handles_missing_aspects(tmp_path: Path) -> None:
+    service = RAGService(_make_config(tmp_path))
+
+    alpha = service.summarize_document("paper_alpha", top_k=6)
+    assert alpha is not None
+    assert alpha["document_id"] == "paper_alpha"
+    assert alpha["source_filename"] == "paper_alpha.pdf"
+    assert alpha["page_count"] == 5
+    assert alpha["generation_mode"] == "extractive"
+    assert alpha["citation_validation"]["all_citations_valid"] is True
+    assert alpha["verification"]["is_grounded"] is True
+    assert all(c["document_id"] == "paper_alpha" and c["source"] == "paper_alpha.pdf" for c in alpha["citations"])
+    for aspect in COMPARISON_ASPECTS:
+        assert alpha["aspects"][aspect]["found"] is True
+
+    # paper_beta has NO limitations or conclusions cues — must not invent them.
+    beta = service.summarize_document("paper_beta", top_k=6)
+    assert beta is not None
+    assert beta["aspects"]["objectives"]["found"] is True
+    assert beta["aspects"]["methodologies"]["found"] is True
+    assert beta["aspects"]["findings"]["found"] is True
+    assert beta["aspects"]["limitations"]["found"] is False
+    assert beta["aspects"]["limitations"]["summary"] == NOT_SPECIFIED_MESSAGE
+    assert beta["aspects"]["conclusions"]["found"] is False
+    assert beta["aspects"]["conclusions"]["summary"] == NOT_SPECIFIED_MESSAGE
+
+    assert service.summarize_document("missing_doc") is None
+
+
+@pytest.mark.parametrize(
+    "vector_backend",
+    ["numpy"] + (["faiss"] if importlib.util.find_spec("faiss") is not None else []),
+)
+def test_compare_documents_isolates_evidence_and_preserves_citations(
+    tmp_path: Path, vector_backend: str
+) -> None:
+    if vector_backend == "faiss" and importlib.util.find_spec("torch") is not None:
+        import torch  # noqa: F401
+
+    service = RAGService(_make_config(tmp_path, vector_store=vector_backend))
+    assert service.vector_store.backend_name == vector_backend
+
+    result = service.compare_documents(["paper_alpha", "paper_beta"], top_k_per_doc=6)
+    assert result["document_ids"] == ["paper_alpha", "paper_beta"]
+    assert len(result["documents"]) == 2
+    assert result["generation_mode"] == "extractive"
+    assert result["citation_validation"]["all_citations_valid"] is True
+    assert result["similarities"]
+    assert result["differences"]
+
+    matrix_by_aspect = {row["aspect"]: row for row in result["comparison_matrix"]}
+    assert set(matrix_by_aspect.keys()) == set(COMPARISON_ASPECTS)
+
+    # Evidence for each document must never leak chunks from the other document.
+    for row in result["comparison_matrix"]:
+        for doc_id in ("paper_alpha", "paper_beta"):
+            entry = row["entries"][doc_id]
+            for ev in entry["evidence"]:
+                assert ev["document_id"] == doc_id
+                assert ev["source"] == f"{doc_id}.pdf"
+                assert ev["chunk_id"].startswith(f"{doc_id}-")
+                assert ev["page_number"] is not None
+
+    assert matrix_by_aspect["limitations"]["entries"]["paper_alpha"]["found"] is True
+    assert matrix_by_aspect["limitations"]["entries"]["paper_beta"]["found"] is False
+    assert matrix_by_aspect["limitations"]["entries"]["paper_beta"]["summary"] == NOT_SPECIFIED_MESSAGE
+    assert matrix_by_aspect["conclusions"]["entries"]["paper_beta"]["found"] is False
+
+    # Three-document comparison (2 PDFs + 1 base TXT) also works cleanly.
+    three_way = service.compare_documents(["paper_alpha", "paper_beta", "base_manual"], top_k_per_doc=4)
+    assert len(three_way["documents"]) == 3
+    assert {c["document_id"] for c in three_way["citations"]} == {"paper_alpha", "paper_beta", "base_manual"}
+
+
+def test_ollama_mode_and_fallback_and_unsupported_claim_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service = RAGService(_make_config(tmp_path, llm_provider="ollama"))
+
+    # Case 1: Ollama unavailable -> graceful extractive fallback.
+    fake_fail = types.SimpleNamespace(
+        generate=lambda model, prompt: (_ for _ in ()).throw(RuntimeError("ollama offline"))
+    )
+    monkeypatch.setitem(sys.modules, "ollama", fake_fail)
+    fallback_res = service.summarize_document("paper_alpha", top_k=4)
+    assert fallback_res is not None
+    assert fallback_res["generation_mode"] == "extractive"
+    assert fallback_res["citation_validation"]["all_citations_valid"] is True
+
+    # Case 2: Ollama returns unsupported claim and invalid citation -> warning surfaced.
+    fake_bad_ollama = types.SimpleNamespace(
+        generate=lambda model, prompt: {
+            "response": "Quantum warp reactors solved all thermal losses at 9999 kelvin [99]."
+        }
+    )
+    monkeypatch.setitem(sys.modules, "ollama", fake_bad_ollama)
+    bad_cmp = service.compare_documents(["paper_alpha", "paper_beta"], top_k_per_doc=4)
+    assert bad_cmp["generation_mode"] == "ollama"
+    assert bad_cmp["insufficient_evidence"] is True
+    assert bad_cmp["verification"]["is_grounded"] is False
+    assert bad_cmp["citation_validation"]["all_citations_valid"] is False
+    assert bad_cmp["warning"] is not None
+
+
+def test_fastapi_summarize_and_compare_endpoints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config = _make_config(tmp_path)
+    (config.project_root / "static").mkdir(parents=True, exist_ok=True)
+    service = RAGService(config)
+    monkeypatch.setattr(api_module, "load_config", lambda: config)
+    monkeypatch.setattr(api_module, "build_service", lambda: service)
+
+    client = TestClient(api_module.create_app())
+
+    # Summarize valid document.
+    sum_resp = client.post("/api/summarize-document", json={"document_id": "paper_alpha", "top_k": 5})
+    assert sum_resp.status_code == 200
+    sum_payload = sum_resp.json()
+    assert sum_payload["document_id"] == "paper_alpha"
+    assert "verification" in sum_payload
+    assert "citation_validation" in sum_payload
+
+    # Summarize unknown document -> 404.
+    assert client.post("/api/summarize-document", json={"document_id": "nonexistent"}).status_code == 404
+
+    # Compare 2 valid documents -> 200.
+    cmp_resp = client.post(
+        "/api/compare-documents",
+        json={"document_ids": ["paper_alpha", "paper_beta"], "focus_query": "retrieval precision"},
+    )
+    assert cmp_resp.status_code == 200
+    cmp_payload = cmp_resp.json()
+    assert cmp_payload["document_ids"] == ["paper_alpha", "paper_beta"]
+    assert len(cmp_payload["comparison_matrix"]) == 5
+    assert "similarities" in cmp_payload
+    assert "differences" in cmp_payload
+    assert "citations" in cmp_payload
+    assert "verification" in cmp_payload
+
+    # Duplicate-only document list -> 400.
+    assert client.post("/api/compare-documents", json={"document_ids": ["paper_alpha", "paper_alpha"]}).status_code == 400
+    # Fewer than 2 items -> 422.
+    assert client.post("/api/compare-documents", json={"document_ids": ["paper_alpha"]}).status_code == 422
+    # Missing document -> 404.
+    assert client.post("/api/compare-documents", json={"document_ids": ["paper_alpha", "missing"]}).status_code == 404
+
+    # Confirm existing endpoints still operate cleanly.
+    assert client.get("/api/documents").status_code == 200
+    assert client.post("/api/retrieve", json={"question": "BM25 FAISS", "top_k": 3}).status_code == 200

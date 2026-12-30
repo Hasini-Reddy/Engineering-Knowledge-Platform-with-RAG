@@ -31,6 +31,41 @@ class AnswerGenerator:
             return
         yield from self._stream_extractive(question, chunks, conversation_context)
 
+    def generate_from_prompt(self, prompt: str, fallback_text: str) -> tuple[str, str]:
+        """Generate text from a custom grounded prompt using the configured provider.
+
+        Returns ``(text, used_provider)`` and falls back to ``fallback_text`` with
+        ``"extractive"`` if the configured LLM backend is unavailable or returns empty output.
+        """
+
+        provider = self.config.llm_provider.lower()
+        if provider == "openai":
+            try:
+                from openai import OpenAI  # type: ignore
+
+                client = OpenAI(api_key=self.config.openai_api_key, base_url=self.config.openai_base_url or None)
+                response = client.responses.create(
+                    model=self.config.llm_model,
+                    input=prompt,
+                    temperature=self.config.llm_temperature,
+                )
+                text = (response.output_text or "").strip()
+                if text:
+                    return text, "openai"
+            except Exception:
+                return fallback_text, "extractive"
+        if provider == "ollama":
+            try:
+                import ollama  # type: ignore
+
+                response = ollama.generate(model=self.config.llm_model, prompt=prompt)
+                text = str(response.get("response", "")).strip()
+                if text:
+                    return text, "ollama"
+            except Exception:
+                return fallback_text, "extractive"
+        return fallback_text, "extractive"
+
     def _build_prompt(self, question: str, chunks: list[tuple[ChunkRecord, float]], conversation_context: str) -> str:
         context = []
         for idx, (chunk, _) in enumerate(chunks, start=1):
