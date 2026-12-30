@@ -9,6 +9,7 @@ from verification import verify_answer as run_answer_verification
 
 
 NOT_SPECIFIED_MESSAGE = "Not specified in the retrieved evidence."
+NOT_APPLICABLE_MESSAGE = "Not applicable to this document type."
 NO_SIMILARITIES_MESSAGE = "No meaningful content similarities were identified in the retrieved evidence."
 
 COMPARISON_ASPECTS: tuple[str, ...] = (
@@ -19,12 +20,44 @@ COMPARISON_ASPECTS: tuple[str, ...] = (
     "conclusions",
 )
 
+JD_ASPECTS: tuple[str, ...] = (
+    "role_objectives",
+    "responsibilities",
+    "qualifications",
+    "working_requirements",
+)
+
 ASPECT_LABELS: dict[str, str] = {
     "objectives": "Objectives",
     "methodologies": "Methodologies",
     "findings": "Findings",
     "limitations": "Limitations",
     "conclusions": "Conclusions",
+    "role_objectives": "Role Objectives",
+    "responsibilities": "Responsibilities",
+    "qualifications": "Qualifications",
+    "working_requirements": "Working Requirements",
+}
+
+_JD_ASPECT_QUERIES: dict[str, str] = {
+    "role_objectives": "role objective internship goal support team opex targets mission purpose",
+    "responsibilities": "responsibilities duties maintaining tracking coordinating vendor orders documentation",
+    "qualifications": "qualifications degree btech bachelor skills experience engineering branch graduation",
+    "working_requirements": "working requirements shifts environment distribution construction ladders stairs access travel",
+}
+
+_JD_STRONG_CUES: dict[str, set[str]] = {
+    "role_objectives": {"role", "intern", "internship", "opex", "targets", "mission", "purpose", "objective"},
+    "responsibilities": {"responsibilities", "responsibility", "duties", "maintaining", "coordinating", "tracking", "supporting", "purchasing", "reorder", "monitoring", "vendor"},
+    "qualifications": {"qualifications", "qualification", "degree", "bachelor", "btech", "graduation", "enrolled", "pursuing", "experience", "skills", "proficient"},
+    "working_requirements": {"shifts", "shift", "construction", "distribution", "warehouse", "ladders", "stairs", "gangways", "relocate", "travel", "physical", "onsite"},
+}
+
+_JD_WEAK_CUES: dict[str, set[str]] = {
+    "role_objectives": {"team", "teams", "business", "operations", "program", "cost"},
+    "responsibilities": {"facility", "facilities", "documentation", "portal", "requests", "follow", "following", "ensure", "ensuring"},
+    "qualifications": {"basic", "preferred", "branches", "engineering", "knowledge", "class"},
+    "working_requirements": {"environment", "access", "areas", "building", "safely", "ability", "able"},
 }
 
 _ASPECT_QUERIES: dict[str, str] = {
@@ -121,13 +154,210 @@ _STOPWORDS = {
 }
 
 
-def _tokenize(text: str) -> list[str]:
+_JD_PHRASES = (
+    "equal opportunity employer",
+    "basic qualifications",
+    "preferred qualifications",
+    "job description",
+    "key responsibilities",
+    "responsibilities include",
+    "authorized to work",
+    "reasonable accommodation",
+    "work across shifts",
+    "about the role",
+    "compensation and benefits",
+    "we are hiring",
+    "apply now",
+    "bachelor's degree",
+    "b.tech/b.e",
+)
+
+_JD_WORD_RE = re.compile(
+    r"\b(?:qualifications|responsibilities|internship|recruiter|hiring|salary|applicants|b\.tech)\b",
+    re.IGNORECASE,
+)
+
+_PAPER_SIGNAL_RE = re.compile(
+    r"\b(?:abstract|introduction|methodology|evaluation|experiment|experiments|dataset|datasets|"
+    r"baseline|proposed|findings|limitations|conclusion|references|doi|et\s+al|figure|table)\b",
+    re.IGNORECASE,
+)
+
+_JD_FILENAME_RE = re.compile(
+    r"(?:^|[_\-\s])(?:jd|job[_\-\s]?description|job[_\-\s]?desc)(?:$|[_\-\s.])",
+    re.IGNORECASE,
+)
+_PAPER_FILENAME_RE = re.compile(
+    r"(?:^|[_\-\s])(?:paper|rag|conference|proceedings|journal|arxiv|ieee|acm|tvcg|survey|sensemaking|hypergraph)(?:$|[_\-\s.])",
+    re.IGNORECASE,
+)
+_MANUAL_FILENAME_RE = re.compile(
+    r"(?:^|[_\-\s])(?:manual|notes|log|logs|handbook|runbook|guide)(?:$|[_\-\s.])",
+    re.IGNORECASE,
+)
+_PAPER_STRUCT_RE = re.compile(
+    r"(?:\bdoi\s*:|\b10\.\d{4,}/|\barxiv:\s*\d{4}\.\d+|\bet\s+al\.?\b|\babstract\b|\breferences\b|\b[1-9]\)\s+[A-Z]{3,})",
+    re.IGNORECASE,
+)
+_IEEE_FOOTER_RE = re.compile(r"\bVOLUME\s+\d+,\s+\d{4}\s+\d{3,}\b", re.IGNORECASE)
+_IEEE_DOI_RE = re.compile(r"\bDigital\s+Object\s+Identifier\s+10\.\d{4,}/\S+", re.IGNORECASE)
+_IEEE_RECEIVED_RE = re.compile(
+    r"Received\s+\d+\s+[A-Za-z]+\s+\d{4},\s+accepted\s+.*?date\s+of\s+current\s+version\s+\d+\s+[A-Za-z]+\s+\d{4}\.?",
+    re.IGNORECASE,
+)
+_INLINE_BIB_CITE_RE = re.compile(r"\s*\[\d+(?:\s*[,–-]\s*\d+)*\]")
+
+_SIMILARITY_STOPWORDS = {
+    "system", "systems", "information", "prompt", "prompts", "model", "models",
+    "work", "works", "working", "analysis", "results", "result", "intelligent",
+    "performance", "facilitate", "facilitates", "facilitating", "dataset", "datasets",
+    "context", "contexts", "query", "queries", "response", "responses", "generation",
+    "generated", "generate", "generating", "evaluate", "evaluation", "evaluated",
+    "framework", "frameworks", "architecture", "technique", "techniques", "workflow",
+    "algorithm", "algorithms", "experiment", "experiments", "experimental",
+    "metric", "metrics", "baseline", "baselines", "proposed", "propose", "problem",
+    "problems", "solution", "solutions", "feature", "features", "output", "outputs",
+    "input", "inputs", "assistant", "assistants", "tool", "tools", "application",
+    "applications", "effective", "efficient", "improve", "improved", "improving",
+    "improvement", "improvements", "significant", "significantly", "potential",
+    "enable", "enables", "enabled", "enabling", "reduce", "reduced", "reduces",
+    "reducing", "enhance", "enhanced", "enhances", "enhancing", "scale", "real",
+    "complex", "existing", "current", "modern", "recent", "traditional", "standard",
+    "standards", "general", "primary", "major", "minor", "core", "main", "faster",
+    "higher", "lower", "large", "small", "provide", "provides", "provided",
+    "accuracy", "precision", "recall", "overview", "summary", "process", "processes",
+    "design", "designed", "training", "approach", "approaches", "method", "methods",
+    "task", "tasks", "group", "groups", "users", "user", "participants", "participant",
+    "study", "studies", "research", "paper", "document", "documents", "section",
+    "objective", "objectives", "goal", "goals", "aim", "aims", "purpose",
+    "methodology", "findings", "finding", "limitation", "limitations",
+    "conclusion", "conclusions", "conclude", "concluded", "directions",
+    "abstract", "introduction", "references", "constraint", "constraints",
+    "drawback", "drawbacks", "challenge", "challenges", "recommendation",
+    "recommendations", "motivation", "takeaway", "takeaways",
+    "publication", "extending", "pipeline", "domains", "domain", "different",
+    "related", "important", "possible", "specific", "overall", "including",
+    "using", "based", "support", "supports", "supporting", "supported",
+    "construction", "content", "contents", "access", "engineering",
+}
+
+_CITATION_TOKEN_RE = re.compile(r"\[(\d+)\]")
+_TRAILING_CITE_CLUSTER_RE = re.compile(r"(\s*(?:\[\d+\]\s*)+)([.!?]?)\s*$")
+_ADJACENT_DUP_CITE_RE = re.compile(r"(\[\d+\])(?:\s*\1)+")
+
+
+def sanitize_prompt_text(text: str) -> str:
+    """Strip only identifiable bibliography markers and IEEE running headers/footers for LLM prompts.
+
+    Preserves normal numbered content (e.g., '3) CONTEXT CONSTRUCTION', '0.876', '1200 Hz')
+    and never mutates the original indexed ChunkRecord.text.
+    """
+
+    cleaned = _IEEE_RECEIVED_RE.sub(" ", text or "")
+    cleaned = _IEEE_DOI_RE.sub(" ", cleaned)
+    cleaned = _IEEE_FOOTER_RE.sub(" ", cleaned)
+    cleaned = _INLINE_BIB_CITE_RE.sub("", cleaned)
+    cleaned = re.sub(r"[ \t]+", " ", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+
+def detect_document_type(doc_chunks: list[ChunkRecord], source_filename: str = "") -> str:
+    """Classify a document as job_description, research_paper, or technical_document.
+
+    Uses combined word-boundary filename and content signals. Never classifies a document
+    as a job_description solely because the word 'intern' appears.
+    """
+
+    filename = source_filename or (doc_chunks[0].source_filename if doc_chunks else "")
+    full_text = " ".join((chunk.text or "") for chunk in doc_chunks)
+    lowered = " ".join(full_text.lower().split())
+
+    has_jd_filename = bool(_JD_FILENAME_RE.search(filename))
+    has_paper_filename = bool(_PAPER_FILENAME_RE.search(filename))
+    has_manual_filename = bool(_MANUAL_FILENAME_RE.search(filename))
+
+    jd_phrase_hits = sum(1 for phrase in _JD_PHRASES if phrase in lowered)
+    jd_word_hits = len(set(m.group(0).lower() for m in _JD_WORD_RE.finditer(full_text)))
+    paper_struct_hits = len(_PAPER_STRUCT_RE.findall(full_text))
+    paper_hits = len(_PAPER_SIGNAL_RE.findall(full_text))
+
+    # Require strong combined JD signals and absence of strong academic structure.
+    if (jd_phrase_hits >= 2 or (has_jd_filename and (jd_phrase_hits >= 1 or jd_word_hits >= 2))) and paper_struct_hits < 3:
+        return "job_description"
+    if (paper_struct_hits >= 2 and paper_hits >= 4) or (paper_struct_hits >= 3 and jd_phrase_hits == 0) or (paper_hits >= 8 and jd_phrase_hits == 0):
+        return "research_paper"
+    if has_paper_filename and (paper_hits >= 3 or paper_struct_hits >= 2) and not has_manual_filename:
+        return "research_paper"
+    if has_manual_filename and paper_struct_hits < 2:
+        return "technical_document"
+    if paper_hits >= 4 and jd_phrase_hits == 0 and not has_manual_filename:
+        return "research_paper"
+    return "technical_document"
+
+
+def deduplicate_citations(text: str) -> str:
+    """Remove redundant duplicate citations without altering valid unique or invalid markers.
+
+    - Collapses immediately adjacent identical markers (e.g., ``[1] [1]`` -> ``[1]``).
+    - Removes citation markers in a pure trailing paragraph cluster ONLY when every such
+      marker already appeared earlier in that same paragraph.
+    - Never replaces an invalid citation marker with a valid one.
+    """
+
+    if not text:
+        return text
+
+    paragraphs = re.split(r"(\n\s*\n)", text)
+    cleaned_parts: list[str] = []
+
+    for part in paragraphs:
+        if not part or re.fullmatch(r"\n\s*\n", part):
+            cleaned_parts.append(part)
+            continue
+
+        # Collapse immediately adjacent duplicates like "[1] [1]" -> "[1]".
+        para = _ADJACENT_DUP_CITE_RE.sub(r"\1", part)
+
+        # Inspect a pure trailing citation cluster at the end of the paragraph.
+        match = _TRAILING_CITE_CLUSTER_RE.search(para)
+        if match:
+            prefix = para[: match.start()]
+            cluster_text = match.group(1)
+            trailing_punct = match.group(2)
+            earlier_cites = {int(m) for m in _CITATION_TOKEN_RE.findall(prefix)}
+            cluster_cites = [int(m) for m in _CITATION_TOKEN_RE.findall(cluster_text)]
+
+            # Only prune when there is actual prose/claims earlier in the paragraph.
+            if earlier_cites and prefix.strip():
+                kept: list[int] = []
+                seen_kept: set[int] = set()
+                for num in cluster_cites:
+                    if num not in earlier_cites and num not in seen_kept:
+                        kept.append(num)
+                        seen_kept.add(num)
+                if not kept:
+                    para = prefix.rstrip()
+                    if trailing_punct and (not para or para[-1] not in ".!?"):
+                        para += trailing_punct
+                elif len(kept) < len(cluster_cites):
+                    rebuilt = " ".join(f"[{n}]" for n in kept)
+                    para = f"{prefix.rstrip()} {rebuilt}{trailing_punct}"
+
+        cleaned_parts.append(para)
+
+    return "".join(cleaned_parts)
+
+
+def _tokenize(text: str, *, for_similarity: bool = False) -> list[str]:
     tokens: list[str] = []
     for raw in _WORD_RE.findall(text):
         tok = raw.lower()
         if _NUMBER_ONLY_RE.match(tok):
             continue
         if tok in _STOPWORDS:
+            continue
+        if for_similarity and tok in _SIMILARITY_STOPWORDS:
             continue
         if len(tok) < 4 and tok not in _TECHNICAL_SHORT_TERMS:
             continue
@@ -152,8 +382,13 @@ def _clean_overlap_prefix(text: str) -> str:
     return compact
 
 
-def _snippet(text: str, max_chars: int = 240) -> str:
+def _snippet(text: str, max_chars: int = 240, *, strip_source_citations: bool = True) -> str:
     compact = _clean_overlap_prefix(text)
+    if strip_source_citations:
+        # Remove bracketed bibliography markers originating inside the PDF text so they
+        # are not mistaken for this system's [1]..[K] RAG chunk citations.
+        compact = re.sub(r"\s*\[\d+(?:\s*[,–-]\s*\d+)*\]", "", compact)
+        compact = re.sub(r"\s+", " ", compact).strip()
     if len(compact) <= max_chars:
         if compact and compact[-1] not in ".!?":
             compact += "."
@@ -209,29 +444,30 @@ def _document_scoped_scores(
     return combined
 
 
-def retrieve_document_aspect_evidence(
+def _aspect_schema_for_doc_type(doc_type: str) -> tuple[str, ...]:
+    if doc_type == "job_description":
+        return JD_ASPECTS
+    return COMPARISON_ASPECTS
+
+
+def _retrieve_aspect_map(
     service: Any,
     doc_chunks: list[ChunkRecord],
     *,
+    aspects: tuple[str, ...],
+    queries: dict[str, str],
+    strong_map: dict[str, set[str]],
+    weak_map: dict[str, set[str]],
     focus_query: str | None = None,
     max_per_aspect: int = 2,
+    skip_boilerplate: bool = True,
 ) -> dict[str, list[dict[str, Any]]]:
-    """Retrieve aspect-specific evidence strictly from one document's chunks.
-
-    Combines strong/weak aspect cues with document-scoped hybrid relevance scores:
-    - Skips HR/legal/URL-heavy boilerplate chunks.
-    - Accepts a chunk when it has (a) a strong cue with adequate hybrid relevance,
-      or (b) multiple distinct cues with adequate hybrid relevance, or (c) high
-      hybrid relevance (dense + BM25) with at least one cue.
-    - Prevents a single weak chunk from being duplicated across unrelated aspects.
-    """
-
     raw_by_aspect: dict[str, list[dict[str, Any]]] = {}
-    for aspect in COMPARISON_ASPECTS:
-        strong_cues = _STRONG_ASPECT_CUES[aspect]
-        weak_cues = _WEAK_ASPECT_CUES[aspect]
+    for aspect in aspects:
+        strong_cues = strong_map[aspect]
+        weak_cues = weak_map[aspect]
         all_cues = strong_cues | weak_cues
-        aspect_query = _ASPECT_QUERIES[aspect]
+        aspect_query = queries[aspect]
         if focus_query and focus_query.strip():
             aspect_query = f"{focus_query.strip()} {aspect_query}"
         scores = _document_scoped_scores(service, doc_chunks, aspect_query)
@@ -244,7 +480,7 @@ def retrieve_document_aspect_evidence(
             matched_cues = sorted(chunk_tokens & all_cues)
             if not matched_cues:
                 continue
-            if _is_boilerplate_chunk(chunk.text, set(matched_strong)):
+            if skip_boilerplate and _is_boilerplate_chunk(chunk.text, set(matched_strong)):
                 continue
 
             sc = scores.get(chunk.chunk_id, {"dense_score": 0.0, "bm25_score": 0.0, "hybrid_score": 0.0})
@@ -285,7 +521,7 @@ def retrieve_document_aspect_evidence(
         )
         raw_by_aspect[aspect] = candidates
 
-    # Avoid assigning the same weak chunk (no strong cue) to multiple aspects; keep it under its best aspect.
+    # Avoid reusing the same weak chunk across aspects; also prefer distinct chunks when alternatives exist.
     best_aspect_for_weak_chunk: dict[str, tuple[str, float]] = {}
     for aspect, candidates in raw_by_aspect.items():
         for item in candidates:
@@ -295,16 +531,65 @@ def retrieve_document_aspect_evidence(
                 if prev is None or item["score"] > prev[1]:
                     best_aspect_for_weak_chunk[cid] = (aspect, item["score"])
 
+    used_chunk_ids: set[str] = set()
     aspect_evidence: dict[str, list[dict[str, Any]]] = {}
-    for aspect in COMPARISON_ASPECTS:
-        filtered = [
+    for aspect in aspects:
+        eligible = [
             item
             for item in raw_by_aspect[aspect]
             if item["matched_strong_cues"] or best_aspect_for_weak_chunk.get(item["chunk_id"], (None, 0.0))[0] == aspect
         ]
-        aspect_evidence[aspect] = filtered[:max_per_aspect]
+        fresh = [item for item in eligible if item["chunk_id"] not in used_chunk_ids]
+        picked: list[dict[str, Any]] = []
+        for pool in (fresh, eligible):
+            for item in pool:
+                if len(picked) >= max_per_aspect:
+                    break
+                if item["chunk_id"] not in {p["chunk_id"] for p in picked}:
+                    picked.append(item)
+            if len(picked) >= max_per_aspect:
+                break
+        for item in picked:
+            used_chunk_ids.add(item["chunk_id"])
+        aspect_evidence[aspect] = picked
 
     return aspect_evidence
+
+
+def retrieve_document_aspect_evidence(
+    service: Any,
+    doc_chunks: list[ChunkRecord],
+    *,
+    focus_query: str | None = None,
+    max_per_aspect: int = 2,
+    doc_type: str | None = None,
+) -> dict[str, list[dict[str, Any]]]:
+    """Retrieve aspect-specific evidence strictly from one document's chunks based on document type."""
+
+    resolved_doc_type = doc_type or detect_document_type(doc_chunks)
+    if resolved_doc_type == "job_description":
+        return _retrieve_aspect_map(
+            service,
+            doc_chunks,
+            aspects=JD_ASPECTS,
+            queries=_JD_ASPECT_QUERIES,
+            strong_map=_JD_STRONG_CUES,
+            weak_map=_JD_WEAK_CUES,
+            focus_query=focus_query,
+            max_per_aspect=max_per_aspect,
+            skip_boilerplate=False,
+        )
+    return _retrieve_aspect_map(
+        service,
+        doc_chunks,
+        aspects=COMPARISON_ASPECTS,
+        queries=_ASPECT_QUERIES,
+        strong_map=_STRONG_ASPECT_CUES,
+        weak_map=_WEAK_ASPECT_CUES,
+        focus_query=focus_query,
+        max_per_aspect=max_per_aspect,
+        skip_boilerplate=True,
+    )
 
 
 def _select_summary_chunks(
@@ -317,7 +602,7 @@ def _select_summary_chunks(
 
     if ordered:
         selected[ordered[0].chunk_id] = (ordered[0], 1.0)
-    for aspect in COMPARISON_ASPECTS:
+    for aspect in aspect_evidence:
         for item in aspect_evidence.get(aspect, [])[:1]:
             chunk = item["chunk"]
             if len(selected) >= max_chunks:
@@ -358,16 +643,21 @@ def _build_extractive_summary(selected: list[tuple[ChunkRecord, float]]) -> str:
     return " ".join(statements)
 
 
-def _build_summary_prompt(source_filename: str, selected: list[tuple[ChunkRecord, float]]) -> str:
+def _build_summary_prompt(source_filename: str, selected: list[tuple[ChunkRecord, float]], doc_type: str = "research_paper") -> str:
+    max_cite = len(selected)
+    aspect_list = ", ".join(ASPECT_LABELS[a].lower() for a in _aspect_schema_for_doc_type(doc_type))
     context_lines = [
-        f"[{idx}] source={chunk.source_filename}; chunk_id={chunk.chunk_id}; page={chunk.page_number}\n{chunk.text}"
+        f"[{idx}] source={chunk.source_filename}; chunk_id={chunk.chunk_id}; page={chunk.page_number}\n{sanitize_prompt_text(chunk.text)}"
         for idx, (chunk, _) in enumerate(selected, start=1)
     ]
     return (
-        f"Summarize the document '{source_filename}' using ONLY the numbered evidence excerpts below. "
-        "Cover objectives, methodology, findings, limitations, and conclusions ONLY when explicitly present. "
+        f"Summarize the {doc_type.replace('_', ' ')} '{source_filename}' using ONLY the numbered evidence excerpts below. "
+        f"Cover {aspect_list} ONLY when explicitly present. "
         "If an aspect is absent, write 'Not specified in the retrieved evidence.' "
-        "Do not invent facts, metrics, or details. Cite every factual claim using [n] notation.\n\n"
+        f"Do not invent facts, metrics, or details. ONLY use citation markers from [1] to [{max_cite}]. "
+        f"Never cite any number above [{max_cite}] or below [1]. "
+        "Cite each claim once inline using [n]. "
+        "Do not repeat citations at the end of a paragraph if already cited inline.\n\n"
         "Retrieved Evidence:\n" + "\n\n".join(context_lines)
     )
 
@@ -387,21 +677,26 @@ def summarize_document_record(
 
     doc_chunks = sorted(doc_chunks, key=lambda c: (c.chunk_index, c.chunk_id))
     first_chunk = doc_chunks[0]
+    doc_type = detect_document_type(doc_chunks, source_filename=first_chunk.source_filename)
+    doc_aspects = _aspect_schema_for_doc_type(doc_type)
     registry_record = service.registry.documents.get(document_id)
     page_numbers = [c.page_number for c in doc_chunks if c.page_number is not None]
     page_count = registry_record.page_count if (registry_record and registry_record.page_count is not None) else (
         max(page_numbers) if page_numbers else None
     )
 
-    aspect_evidence = retrieve_document_aspect_evidence(service, doc_chunks, focus_query=focus_query, max_per_aspect=2)
+    aspect_evidence = retrieve_document_aspect_evidence(
+        service, doc_chunks, focus_query=focus_query, max_per_aspect=2, doc_type=doc_type
+    )
     selected = _select_summary_chunks(doc_chunks, aspect_evidence, max_chunks=max(1, top_k))
     chunk_records = [chunk for chunk, _ in selected]
     chunk_to_idx = {chunk.chunk_id: idx for idx, (chunk, _) in enumerate(selected, start=1)}
 
     citations = [_format_citation_entry(idx, chunk, score) for idx, (chunk, score) in enumerate(selected, start=1)]
     fallback_summary = _build_extractive_summary(selected)
-    prompt = _build_summary_prompt(first_chunk.source_filename, selected)
-    summary_text, generation_mode = service.answer_generator.generate_from_prompt(prompt, fallback_summary)
+    prompt = _build_summary_prompt(first_chunk.source_filename, selected, doc_type=doc_type)
+    raw_summary_text, generation_mode = service.answer_generator.generate_from_prompt(prompt, fallback_summary)
+    summary_text = deduplicate_citations(raw_summary_text)
 
     verification = run_answer_verification(
         summary_text,
@@ -412,11 +707,12 @@ def summarize_document_record(
     ).to_dict()
 
     formatted_aspects: dict[str, dict[str, Any]] = {}
-    for aspect in COMPARISON_ASPECTS:
+    for aspect in doc_aspects:
         items = aspect_evidence.get(aspect, [])
         if not items:
             formatted_aspects[aspect] = {
                 "found": False,
+                "status": "not_specified",
                 "summary": NOT_SPECIFIED_MESSAGE,
                 "evidence": [],
                 "citations": [],
@@ -448,6 +744,7 @@ def summarize_document_record(
             )
         formatted_aspects[aspect] = {
             "found": True,
+            "status": "found",
             "summary": " ".join(parts),
             "evidence": ev_list,
             "citations": aspect_cites,
@@ -457,6 +754,9 @@ def summarize_document_record(
         "document_id": document_id,
         "source_filename": first_chunk.source_filename,
         "source_type": first_chunk.source_type,
+        "document_type": doc_type,
+        "citation_scope": "document_summary",
+        "prompt_chunk_count": len(selected),
         "page_count": page_count,
         "chunk_count": len(doc_chunks),
         "is_uploaded": bool(first_chunk.metadata.get("is_uploaded")),
@@ -488,7 +788,7 @@ def _build_extractive_comparison(
         doc_id = summary["document_id"]
         counter: Counter = Counter()
         for chunk, _ in summary["_selected_chunks"]:
-            toks = _tokenize(chunk.text)
+            toks = _tokenize(chunk.text, for_similarity=True)
             counter.update(toks)
             for tok in set(toks):
                 doc_best_chunk.setdefault((doc_id, tok), chunk)
@@ -550,11 +850,19 @@ def _build_extractive_comparison(
                 f"{', '.join(unique_terms)}{cite_suffix}."
             )
 
-        missing_aspects = [ASPECT_LABELS[a] for a in COMPARISON_ASPECTS if not summary["aspects"][a]["found"]]
+        missing_aspects = [
+            ASPECT_LABELS[a]
+            for a in _aspect_schema_for_doc_type(summary["document_type"])
+            if not summary["aspects"].get(a, {}).get("found")
+        ]
         if missing_aspects:
             differences.append(
                 f"{summary['source_filename']} had no explicit retrieved evidence for: {', '.join(missing_aspects)}."
             )
+
+    if len({s["document_type"] for s in doc_summaries}) > 1:
+        type_desc = ", ".join(f"{s['source_filename']} ({s['document_type'].replace('_', ' ')})" for s in doc_summaries)
+        differences.append(f"Selected documents belong to different document types: {type_desc}.")
 
     if not differences:
         differences.append("No major lexical or aspect-coverage differences were detected in the retrieved excerpts.")
@@ -568,18 +876,25 @@ def _build_comparison_prompt(
     unified_chunks: list[ChunkRecord],
     focus_query: str | None = None,
 ) -> str:
-    doc_names = ", ".join(s["source_filename"] for s in doc_summaries)
+    max_cite = len(unified_chunks)
+    doc_names = ", ".join(f"{s['source_filename']} ({s['document_type'].replace('_', ' ')})" for s in doc_summaries)
     focus_line = f"\nFocus question: {focus_query.strip()}\n" if focus_query and focus_query.strip() else "\n"
     evidence_blocks = [
-        f"[{idx}] source={chunk.source_filename}; document_id={chunk.document_id}; chunk_id={chunk.chunk_id}; page={chunk.page_number}\n{chunk.text}"
+        f"[{idx}] source={chunk.source_filename}; document_id={chunk.document_id}; chunk_id={chunk.chunk_id}; page={chunk.page_number}\n{sanitize_prompt_text(chunk.text)}"
         for idx, chunk in enumerate(unified_chunks, start=1)
     ]
     return (
         f"Compare the following documents: {doc_names}.{focus_line}"
         "Use ONLY the numbered evidence excerpts below. Clearly attribute every statement to its document. "
-        "Describe similarities and differences across objectives, methodologies, findings, limitations, and conclusions "
-        "only where explicitly supported. If a document lacks evidence for an aspect, write "
-        "'Not specified in the retrieved evidence.' Do not invent information. Cite every claim using [n] notation.\n\n"
+        "Respect each document's type: use objectives/methodologies/findings/limitations/conclusions for research papers "
+        "and role objectives/responsibilities/qualifications/working requirements for job descriptions. "
+        "If an aspect does not apply to a document type, write 'Not applicable to this document type.' "
+        "If an applicable aspect is absent, write 'Not specified in the retrieved evidence.' "
+        "Do NOT report generic words such as system, information, work, analysis, results, prompt, models, generated, "
+        "support, or performance as similarities. If there are no meaningful shared domain concepts, write exactly: "
+        f"'{NO_SIMILARITIES_MESSAGE}' Do not invent information. "
+        f"ONLY use citation markers from [1] to [{max_cite}]. Never cite any number above [{max_cite}] or below [1]. "
+        "Cite each claim once inline using [n]. Do not repeat citations at the end of a paragraph if already cited inline.\n\n"
         "Retrieved Evidence:\n" + "\n\n".join(evidence_blocks)
     )
 
@@ -621,8 +936,8 @@ def compare_document_records(
             unified_chunks.append(chunk)
             chunk_to_unified_idx[chunk.chunk_id] = idx
             unified_citations.append(_format_citation_entry(idx, chunk, score))
-        for aspect in COMPARISON_ASPECTS:
-            for item in summary["_aspect_raw"].get(aspect, []):
+        for aspect, items in summary["_aspect_raw"].items():
+            for item in items:
                 chunk = item["chunk"]
                 if chunk.chunk_id in chunk_to_unified_idx:
                     continue
@@ -631,18 +946,43 @@ def compare_document_records(
                 chunk_to_unified_idx[chunk.chunk_id] = idx
                 unified_citations.append(_format_citation_entry(idx, chunk, item["score"]))
 
+    # Determine matrix rows based on the types of selected documents.
+    doc_types_present = {s["document_type"] for s in doc_summaries}
+    has_non_jd = any(dt != "job_description" for dt in doc_types_present)
+    has_jd = "job_description" in doc_types_present
+    matrix_aspects: list[str] = []
+    if has_non_jd:
+        matrix_aspects.extend(COMPARISON_ASPECTS)
+    if has_jd:
+        matrix_aspects.extend(JD_ASPECTS)
+
     # Build structured aspect comparison matrix with unified [n] citations.
     comparison_matrix: list[dict[str, Any]] = []
-    for aspect in COMPARISON_ASPECTS:
+    for aspect in matrix_aspects:
         entries: dict[str, dict[str, Any]] = {}
         for summary in doc_summaries:
             doc_id = summary["document_id"]
+            doc_type = summary["document_type"]
+            applicable_aspects = _aspect_schema_for_doc_type(doc_type)
+            if aspect not in applicable_aspects:
+                entries[doc_id] = {
+                    "document_id": doc_id,
+                    "source_filename": summary["source_filename"],
+                    "found": False,
+                    "status": "not_applicable",
+                    "summary": f"{NOT_APPLICABLE_MESSAGE} ({doc_type.replace('_', ' ')})",
+                    "citations": [],
+                    "evidence": [],
+                }
+                continue
+
             raw_items = summary["_aspect_raw"].get(aspect, [])
             if not raw_items:
                 entries[doc_id] = {
                     "document_id": doc_id,
                     "source_filename": summary["source_filename"],
                     "found": False,
+                    "status": "not_specified",
                     "summary": NOT_SPECIFIED_MESSAGE,
                     "citations": [],
                     "evidence": [],
@@ -672,6 +1012,7 @@ def compare_document_records(
                 "document_id": doc_id,
                 "source_filename": summary["source_filename"],
                 "found": True,
+                "status": "found",
                 "summary": " ".join(parts),
                 "citations": cite_nums,
                 "evidence": ev_entries,
@@ -688,7 +1029,8 @@ def compare_document_records(
         doc_summaries, unified_chunks, chunk_to_unified_idx
     )
     prompt = _build_comparison_prompt(doc_summaries, unified_chunks, focus_query=focus_query)
-    comparison_summary, generation_mode = service.answer_generator.generate_from_prompt(prompt, fallback_text)
+    raw_comparison_summary, generation_mode = service.answer_generator.generate_from_prompt(prompt, fallback_text)
+    comparison_summary = deduplicate_citations(raw_comparison_summary)
 
     verification = run_answer_verification(
         comparison_summary,
@@ -709,6 +1051,8 @@ def compare_document_records(
         "documents": public_summaries,
         "focus_query": focus_query,
         "generation_mode": generation_mode,
+        "citation_scope": "comparison_unified",
+        "prompt_chunk_count": len(unified_chunks),
         "comparison_summary": comparison_summary,
         "similarities": similarities,
         "differences": differences,

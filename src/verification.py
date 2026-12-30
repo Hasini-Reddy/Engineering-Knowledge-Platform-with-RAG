@@ -49,6 +49,7 @@ class ClaimVerification:
     supporting_sources: list[dict[str, Any]] = field(default_factory=list)
     citation_supported: bool | None = None
     unmatched_numbers_or_codes: list[str] = field(default_factory=list)
+    issue_type: str = "none"  # "none" | "invalid_citation" | "unsupported" | "unmatched_literal" | "weak_citation_overlap"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -360,6 +361,17 @@ def verify_answer(
             if citation_supported is False:
                 unfaithful_citation_count += 1
 
+        if invalid_cited:
+            issue_type = "invalid_citation"
+        elif status == "unsupported":
+            issue_type = "unsupported"
+        elif unmatched_literals:
+            issue_type = "unmatched_literal"
+        elif citation_supported is False:
+            issue_type = "weak_citation_overlap"
+        else:
+            issue_type = "none"
+
         claim_results.append(
             ClaimVerification(
                 claim=claim,
@@ -380,6 +392,7 @@ def verify_answer(
                 ],
                 citation_supported=citation_supported,
                 unmatched_numbers_or_codes=unmatched_literals,
+                issue_type=issue_type,
             )
         )
 

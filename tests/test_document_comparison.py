@@ -16,7 +16,17 @@ if str(SRC_DIR) not in sys.path:
 
 import api as api_module
 from config import AppConfig
-from document_analysis import COMPARISON_ASPECTS, NO_SIMILARITIES_MESSAGE, NOT_SPECIFIED_MESSAGE, _clean_overlap_prefix
+from document_analysis import (
+    COMPARISON_ASPECTS,
+    JD_ASPECTS,
+    NO_SIMILARITIES_MESSAGE,
+    NOT_APPLICABLE_MESSAGE,
+    NOT_SPECIFIED_MESSAGE,
+    _clean_overlap_prefix,
+    deduplicate_citations,
+    detect_document_type,
+    sanitize_prompt_text,
+)
 from rag_service import RAGService
 from verification import verify_answer
 from models import ChunkRecord
@@ -305,11 +315,19 @@ def test_unrelated_documents_reject_boilerplate_and_generic_similarities(tmp_pat
     assert res["citation_validation"]["all_citations_valid"] is True
 
     matrix = {row["aspect"]: row["entries"] for row in res["comparison_matrix"]}
+    # Research aspects must be explicitly marked not_applicable for the job description.
     for aspect in COMPARISON_ASPECTS:
         assert matrix[aspect]["warehouse_jd"]["found"] is False
-        assert matrix[aspect]["warehouse_jd"]["summary"] == NOT_SPECIFIED_MESSAGE
+        assert matrix[aspect]["warehouse_jd"]["status"] == "not_applicable"
+        assert NOT_APPLICABLE_MESSAGE in matrix[aspect]["warehouse_jd"]["summary"]
         for ev in matrix[aspect]["paper_alpha"]["evidence"]:
             assert ev["document_id"] == "paper_alpha"
+
+    # Job description aspects must be explicitly marked not_applicable for the research paper.
+    for aspect in JD_ASPECTS:
+        assert matrix[aspect]["paper_alpha"]["found"] is False
+        assert matrix[aspect]["paper_alpha"]["status"] == "not_applicable"
+        assert NOT_APPLICABLE_MESSAGE in matrix[aspect]["paper_alpha"]["summary"]
 
 
 def test_warning_distinguishes_citation_validity_from_evidence_support() -> None:
@@ -344,3 +362,257 @@ def test_warning_distinguishes_citation_validity_from_evidence_support() -> None
     assert _clean_overlap_prefix("l studies investigate retrieval.") == "studies investigate retrieval."
     assert _clean_overlap_prefix("A retrieval pipeline works.") == "A retrieval pipeline works."
     assert _clean_overlap_prefix("I observed latency reduction.") == "I observed latency reduction."
+
+
+def test_document_type_detection_and_citation_deduplication() -> None:
+    def chunk(text: str, doc_id: str = "d") -> ChunkRecord:
+        return ChunkRecord(
+            chunk_id=f"{doc_id}-1",
+            document_id=doc_id,
+            source_filename=f"{doc_id}.pdf",
+            source_path=f"/tmp/{doc_id}.pdf",
+            source_type="pdf-extracted",
+            text=text,
+            page_number=1,
+            chunk_index=1,
+            metadata={"is_uploaded": True, "page_number": 1},
+        )
+
+    # Job description correctly classified.
+    assert (
+        detect_document_type(
+            [chunk("Amazon is an Equal Opportunity Employer. Basic qualifications include bachelor's degree and work across shifts.")]
+        )
+        == "job_description"
+    )
+    # Research paper containing 'international' and 'internal' and 'apply' must NOT be classified as a job description.
+    assert (
+        detect_document_type(
+            [
+                chunk(
+                    "Abstract: An international study on internal retrieval pipelines. "
+                    "Methodology, experiment, evaluation, baseline, dataset, limitations, conclusion, references."
+                )
+            ]
+        )
+        == "research_paper"
+    )
+    # Technical manual without paper/JD signals stays technical_document.
+    assert (
+        detect_document_type([chunk("Actuator lag review checks hydraulic pressure and deflection timing logs.")])
+        == "technical_document"
+    )
+
+    # Deduplication collapses adjacent identical markers and redundant trailing clusters only.
+    assert deduplicate_citations("Claim one [1] [1].") == "Claim one [1]."
+    assert deduplicate_citations("Claim one [1] and claim two [2]. [1] [2].") == "Claim one [1] and claim two [2]."
+    # Unique trailing markers (including invalid markers!) MUST NOT be removed.
+    assert deduplicate_citations("Claim one [1]. [2] [7].") == "Claim one [1]. [2] [7]."
+    # Different paragraphs are scoped independently.
+    assert (
+        deduplicate_citations("First paragraph [1].\n\nSecond paragraph [2]. [2].")
+        == "First paragraph [1].\n\nSecond paragraph [2]."
+    )
+
+
+def test_ollama_invalid_citations_7_8_13_remain_visible_and_flagged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service = RAGService(_make_config(tmp_path, llm_provider="ollama"))
+    fake_ollama = types.SimpleNamespace(
+        generate=lambda model, prompt: {
+            "response": (
+                "Objective improves hybrid retrieval [1] [1]. "
+                "Extra claim cites out-of-range markers [7] [8] and [13]. [1] [7]"
+            )
+        }
+    )
+    monkeypatch.setitem(sys.modules, "ollama", fake_ollama)
+
+    res = service.summarize_document("paper_alpha", top_k=6)
+    assert res is not None
+    assert res["generation_mode"] == "ollama"
+    assert res["citation_scope"] == "document_summary"
+    assert res["prompt_chunk_count"] == len(res["citations"])
+    assert res["prompt_chunk_count"] <= 6
+    assert res["citation_validation"]["all_citations_valid"] is False
+    assert set(res["citation_validation"]["invalid_citations"]) == {7, 8, 13}
+
+    # Invalid markers must remain visible in summary text (never silently replaced).
+    assert "[7]" in res["summary"]
+    assert "[8]" in res["summary"]
+    assert "[13]" in res["summary"]
+    # Adjacent duplicate [1] [1] was cleaned without losing [1].
+    assert "[1] [1]" not in res["summary"]
+    assert "[1]" in res["summary"]
+
+    flagged_issues = {c["issue_type"] for c in res["verification"]["claims"]}
+    assert "invalid_citation" in flagged_issues
+
+
+def test_two_research_papers_and_generic_similarity_exclusion(tmp_path: Path) -> None:
+    config = _make_config(tmp_path)
+    (config.uploaded_raw_dir / "hints_paper.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "HINTs.pdf",
+                "source_path": str(config.uploads_dir / "HINTs.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": "Abstract: Our objective is hypergraph sensemaking using embeddings and LLMs. This system processes information and prompt models with strong analysis and results.",
+                    },
+                    {
+                        "page_number": 2,
+                        "text": "Methodology: We build an evaluation pipeline and experiment dataset with clustering visualization and semantic embeddings.",
+                    },
+                    {
+                        "page_number": 3,
+                        "text": "Findings: Evaluation metrics achieved high accuracy and performance. Limitations include scalability constraints. Conclusion outlines future directions.",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (config.uploaded_raw_dir / "icca_paper.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "ICCA_RAG.pdf",
+                "source_path": str(config.uploads_dir / "ICCA_RAG.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": "Abstract: Our objective is customs clearance retrieval using embeddings and LLMs. This system processes information and prompt models with strong analysis and results.",
+                    },
+                    {
+                        "page_number": 2,
+                        "text": "Methodology: An evaluation architecture and experiment dataset using BM25 semantic retrieval and citation grounding.",
+                    },
+                    {
+                        "page_number": 3,
+                        "text": "Findings: Evaluation metrics achieved improved recall and performance. Limitations include OCR drawbacks. Conclusion proposes future directions.",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    service = RAGService(config)
+
+    s_hints = service.summarize_document("hints_paper", top_k=6)
+    s_icca = service.summarize_document("icca_paper", top_k=6)
+    assert s_hints is not None and s_hints["document_type"] == "research_paper"
+    assert s_icca is not None and s_icca["document_type"] == "research_paper"
+    assert s_hints["citation_scope"] == "document_summary"
+    assert s_icca["citation_scope"] == "document_summary"
+
+    cmp_res = service.compare_documents(["hints_paper", "icca_paper"], top_k_per_doc=6)
+    assert cmp_res["citation_scope"] == "comparison_unified"
+    assert cmp_res["prompt_chunk_count"] == len(cmp_res["citations"])
+    sim_text = " ".join(cmp_res["similarities"]).lower()
+
+    # Generic words must not appear as similarities.
+    for generic in ("system", "information", "prompt", "models", "work", "analysis", "results"):
+        assert generic not in sim_text
+    # Domain-specific shared concepts are retained.
+    assert "embeddings" in sim_text
+    assert "llms" in sim_text
+
+
+def test_filename_and_content_doc_type_and_prompt_sanitization(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def chunk(text: str, source: str, doc_id: str = "d") -> ChunkRecord:
+        return ChunkRecord(
+            chunk_id=f"{doc_id}-1",
+            document_id=doc_id,
+            source_filename=source,
+            source_path=f"/tmp/{source}",
+            source_type="pdf-extracted",
+            text=text,
+            page_number=1,
+            chunk_index=1,
+            metadata={"is_uploaded": True, "page_number": 1},
+        )
+
+    assert (
+        detect_document_type(
+            [chunk("Amazon is an Equal Opportunity Employer. Basic qualifications: B.Tech.", "Facilities Coordinator Intern_JD.pdf")]
+        )
+        == "job_description"
+    )
+    assert (
+        detect_document_type(
+            [chunk("Abstract: Customs clearance retrieval using RAG. 10.1109/ACCESS.2025.3544408. References.", "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf")]
+        )
+        == "research_paper"
+    )
+    assert (
+        detect_document_type(
+            [chunk("Abstract: Hypergraph visualization and entity linking et al. References.", "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf")]
+        )
+        == "research_paper"
+    )
+    # Must NOT classify as job_description solely because 'intern' appears in filename/content.
+    assert (
+        detect_document_type(
+            [chunk("Abstract: Intern-collected dataset evaluation, methodology, conclusion, references et al.", "intern_study_paper.pdf")]
+        )
+        == "research_paper"
+    )
+    # Technical notes mentioning words like evaluation/findings/conclusion remain technical_document.
+    assert (
+        detect_document_type(
+            [chunk("Incident review notes cover findings, evaluation, and conclusion of pitch lag.", "incident_review_notes.txt")]
+        )
+        == "technical_document"
+    )
+
+    # Prompt sanitization removes IEEE running footer & inline bib markers while preserving normal numbers.
+    raw = (
+        "3) CONTEXT CONSTRUCTION\n"
+        "Entity linking model [47] reduces inaccuracies [32, 33] from 0.876 to 0.914 at 1200 Hz in 2025.\n"
+        "Digital Object Identifier 10.1109/ACCESS.2025.3544408\n"
+        "VOLUME 13, 2025 39719"
+    )
+    sanitized = sanitize_prompt_text(raw)
+    assert "39719" not in sanitized
+    assert "[47]" not in sanitized
+    assert "[32, 33]" not in sanitized
+    assert "10.1109/ACCESS.2025.3544408" not in sanitized
+    assert "3) CONTEXT CONSTRUCTION" in sanitized
+    assert "0.876 to 0.914" in sanitized
+    assert "1200 Hz" in sanitized
+    assert "2025" in sanitized
+
+    # Ollama prompt receives sanitized text; if Ollama still hallucinates [39719] or [47], they stay visible & flagged.
+    captured_prompts: list[str] = []
+    config = _make_config(tmp_path, llm_provider="ollama")
+    (config.uploaded_raw_dir / "ieee_sample.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "ICCA-RAG_sample.pdf",
+                "source_path": str(config.uploads_dir / "ICCA-RAG_sample.pdf"),
+                "pages": [{"page_number": 1, "text": raw}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    service = RAGService(config)
+
+    def fake_generate(model, prompt):
+        captured_prompts.append(prompt)
+        return {"response": "Entity linking improves accuracy [47] and recall [39719]."}
+
+    monkeypatch.setitem(sys.modules, "ollama", types.SimpleNamespace(generate=fake_generate))
+    res = service.summarize_document("ieee_sample", top_k=3)
+    assert res is not None
+    assert captured_prompts
+    assert "39719" not in captured_prompts[0]
+    assert "[47]" not in captured_prompts[0]
+    assert "3) CONTEXT CONSTRUCTION" in captured_prompts[0]
+    assert "[47]" in res["summary"]
+    assert "[39719]" in res["summary"]
+    assert res["citation_validation"]["all_citations_valid"] is False
+    assert set(res["citation_validation"]["invalid_citations"]) == {47, 39719}

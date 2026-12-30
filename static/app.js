@@ -354,10 +354,55 @@ function renderCompareSelector(documents) {
   updateCompareButtons();
 }
 
-function renderVerificationBanner(verification, generationMode) {
+function formatIssueLabel(issueType) {
+  const labels = {
+    invalid_citation: "invalid citation marker",
+    unsupported: "unsupported claim",
+    unmatched_literal: "unmatched number/code",
+    weak_citation_overlap: "valid citation, weak lexical overlap",
+  };
+  return labels[issueType] || issueType;
+}
+
+function renderFlaggedClaimsDetails(verification) {
+  const flagged = (verification.claims || []).filter(
+    (c) => (c.issue_type && c.issue_type !== "none") || c.status !== "supported"
+  );
+  if (!flagged.length) return "";
+  const items = flagged
+    .map((c) => {
+      const issue = c.issue_type && c.issue_type !== "none" ? c.issue_type : "weak_citation_overlap";
+      const badgeCls = issue === "invalid_citation" || issue === "unsupported" ? "badge badge-warn" : "badge badge-partial";
+      const invalidInfo = c.invalid_citations?.length
+        ? ` | invalid: ${c.invalid_citations.map((n) => `[${n}]`).join(", ")}`
+        : "";
+      const unmatchedInfo = c.unmatched_numbers_or_codes?.length
+        ? ` | unmatched: ${c.unmatched_numbers_or_codes.join(", ")}`
+        : "";
+      return `
+        <li class="flagged-claim-item">
+          <div class="flagged-claim-meta">
+            <span class="${badgeCls}">${escapeHtml(formatIssueLabel(issue))}</span>
+            <span class="meta-line">overlap ${Number(c.support_score ?? 0).toFixed(2)}${escapeHtml(invalidInfo)}${escapeHtml(unmatchedInfo)}</span>
+          </div>
+          <p>${escapeHtml(c.claim)}</p>
+        </li>
+      `;
+    })
+    .join("");
+  return `
+    <details class="verification-details">
+      <summary>View flagged claims (${flagged.length})</summary>
+      <ul class="flagged-claims-list">${items}</ul>
+    </details>
+  `;
+}
+
+function renderVerificationBanner(verification, generationMode, scopeLabel = "") {
   const modeLabel = escapeHtml(generationMode || "extractive");
+  const scopeTag = scopeLabel ? `<span class="badge">${escapeHtml(scopeLabel)}</span>` : "";
   if (!verification) {
-    return `<div class="compare-meta-row"><span class="badge">mode: ${modeLabel}</span></div>`;
+    return `<div class="compare-meta-row"><span class="badge">mode: ${modeLabel}</span>${scopeTag}</div>`;
   }
 
   const citValid = verification.citation_validation
@@ -384,15 +429,18 @@ function renderVerificationBanner(verification, generationMode) {
   const warningHtml = verification.warning
     ? `<div class="compare-warning">${escapeHtml(verification.warning)}</div>`
     : "";
+  const flaggedHtml = renderFlaggedClaimsDetails(verification);
   return `
     <div class="compare-meta-row">
       <span class="badge">mode: ${modeLabel}</span>
+      ${scopeTag}
       <span class="${citBadgeClass}">${citBadgeText}</span>
       <span class="${evBadgeClass}">${evBadgeText}</span>
       <span class="meta-line">overlap ratio ${ratio} (${supported} supported, ${partial} partial, ${unsupported} unsupported)</span>
     </div>
     ${warningHtml}
-    <div class="meta-line">Note: citation validity checks whether [n] points to a real retrieved chunk; evidence overlap checks lexical/numeric overlap and does not prove factual correctness.</div>
+    ${flaggedHtml}
+    <div class="meta-line">Note: citation validity checks whether [n] points to a real chunk in this scope; heuristic lexical overlap is not factual verification.</div>
   `;
 }
 
@@ -415,28 +463,47 @@ function renderUnifiedCitations(citations) {
   `;
 }
 
+function formatAspectLabel(aspect) {
+  const labels = {
+    objectives: "Objectives",
+    methodologies: "Methodologies",
+    findings: "Findings",
+    limitations: "Limitations",
+    conclusions: "Conclusions",
+    role_objectives: "Role Objectives",
+    responsibilities: "Responsibilities",
+    qualifications: "Qualifications",
+    working_requirements: "Working Requirements",
+  };
+  return labels[aspect] || aspect.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
 function renderDocumentSummaryCard(summary) {
   const aspectsHtml = Object.entries(summary.aspects || {})
     .map(
       ([aspect, detail]) => `
       <div class="summary-aspect">
-        <strong>${escapeHtml(aspect.charAt(0).toUpperCase() + aspect.slice(1))}</strong>
+        <strong>${escapeHtml(formatAspectLabel(aspect))}</strong>
         <p class="${detail.found ? "" : "muted-italic"}">${escapeHtml(detail.summary)}</p>
       </div>`
     )
     .join("");
 
+  const citeCount = (summary.citations || []).length;
+  const scopeLabel = citeCount ? `summary scope: [1]-[${citeCount}]` : "summary scope: none";
+  const docTypeLabel = (summary.document_type || "technical_document").replace(/_/g, " ");
+
   return `
     <article class="compare-doc-card">
       <div class="compare-doc-header">
         <strong title="${escapeHtml(summary.source_filename)}">${escapeHtml(summary.source_filename)}</strong>
-        <span class="meta-line">${summary.chunk_count} chunks${summary.page_count ? ` | ${summary.page_count} page(s)` : ""}</span>
+        <span class="meta-line">${escapeHtml(docTypeLabel)} | ${summary.chunk_count} chunks${summary.page_count ? ` | ${summary.page_count} page(s)` : ""}</span>
       </div>
-      ${renderVerificationBanner(summary.verification, summary.generation_mode)}
+      ${renderVerificationBanner(summary.verification, summary.generation_mode, scopeLabel)}
       <div class="markdown-content answer-text">${renderSafeMarkdown(summary.summary)}</div>
       <div class="summary-aspects-grid">${aspectsHtml}</div>
       <div class="subsection">
-        <h4>Citations</h4>
+        <h4>Summary citations${citeCount ? ` ([1]-[${citeCount}], scoped to this summary)` : ""}</h4>
         ${renderUnifiedCitations(summary.citations)}
       </div>
     </article>
@@ -455,6 +522,9 @@ function renderComparisonPayload(payload) {
         .map((doc) => {
           const entry = (row.entries || {})[doc.document_id];
           if (!entry || !entry.found) {
+            if (entry && entry.status === "not_applicable") {
+              return `<td class="cell-na"><span class="badge badge-na">not applicable</span><p class="muted-italic">${escapeHtml(entry.summary || "Not applicable to this document type.")}</p></td>`;
+            }
             return `<td class="muted-italic">Not specified in the retrieved evidence.</td>`;
           }
           const tags = (entry.evidence || [])
@@ -474,10 +544,13 @@ function renderComparisonPayload(payload) {
   const diffItems = (payload.differences || []).map((line) => `<li>${escapeHtml(line)}</li>`).join("");
   const summariesHtml = docs.map((doc) => renderDocumentSummaryCard(doc)).join("");
 
+  const unifiedCount = (payload.citations || []).length;
+  const unifiedScope = unifiedCount ? `comparison scope: [1]-[${unifiedCount}]` : "comparison scope: none";
+
   compareResults.innerHTML = `
     <div class="subsection">
       <h3>Comparison synthesis</h3>
-      ${renderVerificationBanner(payload.verification, payload.generation_mode)}
+      ${renderVerificationBanner(payload.verification, payload.generation_mode, unifiedScope)}
       <div class="markdown-content answer-text">${renderSafeMarkdown(payload.comparison_summary)}</div>
     </div>
     <div class="compare-synth-grid">
@@ -504,7 +577,7 @@ function renderComparisonPayload(payload) {
       <div class="compare-summaries-list">${summariesHtml}</div>
     </div>
     <div class="subsection">
-      <h3>Unified comparison citations</h3>
+      <h3>Unified comparison citations${unifiedCount ? ` ([1]-[${unifiedCount}], scoped to comparison &amp; matrix)` : ""}</h3>
       ${renderUnifiedCitations(payload.citations)}
     </div>
   `;
