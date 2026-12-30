@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from adaptive_retrieval import DEFAULT_ADAPTIVE_WEIGHTS, DEFAULT_FIXED_WEIGHTS
 
 
 @dataclass
@@ -38,6 +40,13 @@ class AppConfig:
     max_context_chunks: int
     max_conversation_turns: int
     log_level: str
+    enable_adaptive_retrieval: bool = True
+    retrieval_mode: str = "adaptive"
+    score_normalization: str = "minmax"
+    fixed_weights: dict[str, float] = field(default_factory=lambda: dict(DEFAULT_FIXED_WEIGHTS))
+    adaptive_weights: dict[str, dict[str, float]] = field(
+        default_factory=lambda: {key: dict(val) for key, val in DEFAULT_ADAPTIVE_WEIGHTS.items()}
+    )
 
 
 def _load_yaml(project_root: Path) -> dict[str, Any]:
@@ -96,4 +105,35 @@ def load_config(project_root: Path | None = None) -> AppConfig:
         max_context_chunks=int(os.getenv("MAX_CONTEXT_CHUNKS", llm.get("max_context_chunks", 5))),
         max_conversation_turns=int(os.getenv("MAX_CONVERSATION_TURNS", llm.get("max_conversation_turns", 4))),
         log_level=os.getenv("LOG_LEVEL", logging_cfg.get("level", "INFO")),
+        enable_adaptive_retrieval=str(
+            os.getenv("ENABLE_ADAPTIVE_RETRIEVAL", retrieval.get("enable_adaptive_retrieval", True))
+        ).lower()
+        in {"1", "true", "yes"},
+        retrieval_mode=os.getenv(
+            "RETRIEVAL_MODE",
+            retrieval.get(
+                "retrieval_mode",
+                "adaptive" if retrieval.get("enable_adaptive_retrieval", True) else "fixed",
+            ),
+        ).lower(),
+        score_normalization=os.getenv("SCORE_NORMALIZATION", retrieval.get("score_normalization", "minmax")).lower(),
+        fixed_weights={
+            "bm25": float((retrieval.get("fixed_weights") or {}).get("bm25", DEFAULT_FIXED_WEIGHTS["bm25"])),
+            "dense": float((retrieval.get("fixed_weights") or {}).get("dense", DEFAULT_FIXED_WEIGHTS["dense"])),
+        },
+        adaptive_weights={
+            query_type: {
+                "bm25": float(
+                    ((retrieval.get("adaptive_weights") or {}).get(query_type) or {}).get(
+                        "bm25", DEFAULT_ADAPTIVE_WEIGHTS[query_type]["bm25"]
+                    )
+                ),
+                "dense": float(
+                    ((retrieval.get("adaptive_weights") or {}).get(query_type) or {}).get(
+                        "dense", DEFAULT_ADAPTIVE_WEIGHTS[query_type]["dense"]
+                    )
+                ),
+            }
+            for query_type in ("keyword", "semantic", "mixed")
+        },
     )

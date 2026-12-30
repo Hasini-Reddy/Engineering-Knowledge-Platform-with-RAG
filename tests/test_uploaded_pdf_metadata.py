@@ -61,6 +61,7 @@ def test_uploaded_pdf_json_preserves_page_numbers(tmp_path: Path) -> None:
         openai_base_url="",
         ollama_base_url="http://localhost:11434",
         llm_temperature=0.0,
+        max_conversation_turns=4,
         max_context_chunks=5,
         log_level="INFO",
     )

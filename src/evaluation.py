@@ -30,11 +30,21 @@ EVALUATION_SET = [
 ]
 
 
-def run_evaluation(top_k: int = 5) -> dict:
+def run_evaluation(top_k: int = 5, retrieval_mode: str | None = None) -> dict:
     service = build_service()
-    report = service.evaluate(EVALUATION_SET, top_k=top_k)
+    report = service.evaluate(EVALUATION_SET, top_k=top_k, retrieval_mode=retrieval_mode)
     reports_dir = service.config.reports_dir
     reports_dir.mkdir(parents=True, exist_ok=True)
     report_path = reports_dir / "evaluation_report.json"
+    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return report
+
+
+def run_comparison(top_k: int = 5) -> dict:
+    service = build_service()
+    report = service.compare_retrieval_modes(EVALUATION_SET, top_k=top_k)
+    reports_dir = service.config.reports_dir
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    report_path = reports_dir / "adaptive_comparison_report.json"
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report

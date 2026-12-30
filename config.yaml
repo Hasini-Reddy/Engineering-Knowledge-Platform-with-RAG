@@ -19,16 +19,32 @@ retrieval:
   candidate_pool: 20
   embedding_model: sentence-transformers/all-MiniLM-L6-v2
   enable_hybrid_retrieval: true
+  enable_adaptive_retrieval: true
+  retrieval_mode: adaptive
+  score_normalization: minmax
+  fixed_weights:
+    bm25: 0.5
+    dense: 0.5
+  adaptive_weights:
+    keyword:
+      bm25: 0.7
+      dense: 0.3
+    semantic:
+      bm25: 0.3
+      dense: 0.7
+    mixed:
+      bm25: 0.5
+      dense: 0.5
   similarity_metric: cosine
   enable_reranking: true
   reranker_model: BAAI/bge-reranker-base
   vector_store: auto
 
 llm:
-  provider: extractive
-  model: local-extractive
+  provider: ollama
+  model: gemma3:4b
   openai_base_url: ""
-  ollama_base_url: http://localhost:11434
+  ollama_base_url: "http://localhost:11434"
   temperature: 0.0
   max_context_chunks: 5
   max_conversation_turns: 4

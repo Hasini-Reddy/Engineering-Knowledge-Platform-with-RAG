@@ -1,0 +1,32 @@
+{
+  "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents": {
+    "document_id": "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents",
+    "source_filename": "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+    "source_path": "/Users/indracharan/Documents/MajorProject/Engineering-Knowledge-Platform-with-RAG/data/uploads/HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+    "source_type": "pdf",
+    "sha256": "44569fe325c6b88063a931e6b5a176644415718d3aef497a0da0c9f060ed3d4e",
+    "page_count": 15,
+    "uploaded_at": "2026-12-30T06:45:59.129918+00:00",
+    "is_uploaded": true
+  },
+  "ICCA_RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval_Augmented_Generation_RAG": {
+    "document_id": "ICCA_RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval_Augmented_Generation_RAG",
+    "source_filename": "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+    "source_path": "/Users/indracharan/Documents/MajorProject/Engineering-Knowledge-Platform-with-RAG/data/uploads/ICCA_RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval_Augmented_Generation_RAG.pdf",
+    "source_type": "pdf",
+    "sha256": "b13b9fc6f32e39eb219652102dc9dc94fa0bc52d35a9e5f018259d201eca855d",
+    "page_count": 16,
+    "uploaded_at": "2026-12-30T06:46:46.962668+00:00",
+    "is_uploaded": true
+  },
+  "Facilities_Coordinator_Intern_JD": {
+    "document_id": "Facilities_Coordinator_Intern_JD",
+    "source_filename": "Facilities Coordinator Intern_JD.pdf",
+    "source_path": "/Users/indracharan/Documents/MajorProject/Engineering-Knowledge-Platform-with-RAG/data/uploads/Facilities_Coordinator_Intern_JD.pdf",
+    "source_type": "pdf",
+    "sha256": "2a2aaa5fefaa76570b8eaca3472d9dbf67ac733b94453a7df2c9f466cc3de6d7",
+    "page_count": 2,
+    "uploaded_at": "2026-12-30T07:00:57.863136+00:00",
+    "is_uploaded": true
+  }
+}

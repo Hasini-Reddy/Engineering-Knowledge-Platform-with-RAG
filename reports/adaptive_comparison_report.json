@@ -1,0 +1,1751 @@
+{
+  "top_k": 5,
+  "query_count": 20,
+  "corpus_documents": 6,
+  "corpus_chunks": 328,
+  "vector_database": "faiss",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "reranker": "identity-reranker",
+  "score_normalization": "minmax",
+  "fixed_weights": {
+    "bm25": 0.5,
+    "dense": 0.5
+  },
+  "adaptive_weights": {
+    "keyword": {
+      "bm25": 0.7,
+      "dense": 0.3
+    },
+    "semantic": {
+      "bm25": 0.3,
+      "dense": 0.7
+    },
+    "mixed": {
+      "bm25": 0.5,
+      "dense": 0.5
+    }
+  },
+  "modes": [
+    "legacy_rrf",
+    "fixed",
+    "adaptive"
+  ],
+  "summary": {
+    "legacy_rrf": {
+      "retrieval_hit_rate": 1.0,
+      "precision_at_k": 0.39,
+      "recall_at_k": 1.0,
+      "mean_reciprocal_rank": 0.935,
+      "average_retrieval_latency_ms": 41.83,
+      "query_type_counts": {
+        "mixed": 1,
+        "semantic": 19
+      },
+      "metrics_by_query_type": {
+        "mixed": {
+          "query_count": 1,
+          "retrieval_hit_rate": 1.0,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mean_reciprocal_rank": 1.0,
+          "average_retrieval_latency_ms": 8.802
+        },
+        "semantic": {
+          "query_count": 19,
+          "retrieval_hit_rate": 1.0,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mean_reciprocal_rank": 0.9316,
+          "average_retrieval_latency_ms": 43.568
+        }
+      }
+    },
+    "fixed": {
+      "retrieval_hit_rate": 1.0,
+      "precision_at_k": 0.38,
+      "recall_at_k": 1.0,
+      "mean_reciprocal_rank": 0.975,
+      "average_retrieval_latency_ms": 9.118,
+      "query_type_counts": {
+        "mixed": 1,
+        "semantic": 19
+      },
+      "metrics_by_query_type": {
+        "mixed": {
+          "query_count": 1,
+          "retrieval_hit_rate": 1.0,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mean_reciprocal_rank": 1.0,
+          "average_retrieval_latency_ms": 8.8
+        },
+        "semantic": {
+          "query_count": 19,
+          "retrieval_hit_rate": 1.0,
+          "precision_at_k": 0.3895,
+          "recall_at_k": 1.0,
+          "mean_reciprocal_rank": 0.9737,
+          "average_retrieval_latency_ms": 9.135
+        }
+      }
+    },
+    "adaptive": {
+      "retrieval_hit_rate": 0.95,
+      "precision_at_k": 0.36,
+      "recall_at_k": 0.95,
+      "mean_reciprocal_rank": 0.8667,
+      "average_retrieval_latency_ms": 9.342,
+      "query_type_counts": {
+        "mixed": 1,
+        "semantic": 19
+      },
+      "metrics_by_query_type": {
+        "mixed": {
+          "query_count": 1,
+          "retrieval_hit_rate": 1.0,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mean_reciprocal_rank": 1.0,
+          "average_retrieval_latency_ms": 8.509
+        },
+        "semantic": {
+          "query_count": 19,
+          "retrieval_hit_rate": 0.9474,
+          "precision_at_k": 0.3684,
+          "recall_at_k": 0.9474,
+          "mean_reciprocal_rank": 0.8596,
+          "average_retrieval_latency_ms": 9.386
+        }
+      }
+    }
+  },
+  "deltas": {
+    "fixed_vs_legacy_rrf": {
+      "retrieval_hit_rate": 0.0,
+      "precision_at_k": -0.01,
+      "recall_at_k": 0.0,
+      "mean_reciprocal_rank": 0.04,
+      "average_retrieval_latency_ms": -32.712
+    },
+    "adaptive_vs_legacy_rrf": {
+      "retrieval_hit_rate": -0.05,
+      "precision_at_k": -0.03,
+      "recall_at_k": -0.05,
+      "mean_reciprocal_rank": -0.0683,
+      "average_retrieval_latency_ms": -32.488
+    },
+    "adaptive_vs_fixed": {
+      "retrieval_hit_rate": -0.05,
+      "precision_at_k": -0.02,
+      "recall_at_k": -0.05,
+      "mean_reciprocal_rank": -0.1083,
+      "average_retrieval_latency_ms": 0.224
+    }
+  },
+  "per_query": [
+    {
+      "query": "How do engineers distinguish turbulence-driven oscillation from controller instability?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "incident_review_notes.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.6,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 658.29,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "incident_review_notes.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.6,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.704,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.6,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.169,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -649.586,
+          "ranking_changed": false
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -649.121,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.465,
+          "ranking_changed": true
+        }
+      }
+    },
+    {
+      "query": "What does the manual say about controller response lag?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "maintenance_discussion_log.txt",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.577,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.802,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.161,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.775,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.416,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.359,
+          "ranking_changed": false
+        }
+      }
+    },
+    {
+      "query": "Which incident concluded turbulence was the primary disturbance source?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "incident_review_notes.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.737,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.832,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.24,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.095,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.503,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.408,
+          "ranking_changed": false
+        }
+      }
+    },
+    {
+      "query": "Which event showed delayed pitch response without strong turbulence markers?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "incident_review_notes.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.582,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.371,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.939,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.211,
+          "ranking_changed": false
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.643,
+          "ranking_changed": false
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.432,
+          "ranking_changed": false
+        }
+      }
+    },
+    {
+      "query": "What checklist signals help distinguish turbulence-induced motion from control-law degradation?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "maintenance_discussion_log.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "maintenance_discussion_log.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 10.295,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "maintenance_discussion_log.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.408,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "maintenance_discussion_log.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.965,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.887,
+          "ranking_changed": false
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -1.33,
+          "ranking_changed": false
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.443,
+          "ranking_changed": false
+        }
+      }
+    },
+    {
+      "query": "When should actuator lag be flagged for follow-up?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "flight_control_manual.txt",
+        "maintenance_discussion_log.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.8,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.964,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "maintenance_discussion_log.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.8,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.041,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "maintenance_discussion_log.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.8,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.799,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.923,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -1.165,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.242,
+          "ranking_changed": false
+        }
+      }
+    },
+    {
+      "query": "What sources mention source traceability in reporting?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "maintenance_discussion_log.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "maintenance_discussion_log.txt",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.91,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "maintenance_discussion_log.txt",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.324,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "maintenance_discussion_log.txt",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 0.5,
+          "latency_ms": 9.145,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.414,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": -0.5,
+          "latency_ms": 0.235,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": -0.5,
+          "latency_ms": -0.179,
+          "ranking_changed": true
+        }
+      }
+    },
+    {
+      "query": "How should engineers validate AI generated summaries?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 0.2,
+          "latency_ms": 8.88,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "flight_control_manual.txt",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 0.5,
+          "latency_ms": 9.567,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf"
+          ],
+          "hit": false,
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 9.244,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.3,
+          "latency_ms": 0.687,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": -0.2,
+          "recall_at_k": -1.0,
+          "mrr": -0.2,
+          "latency_ms": 0.364,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": -0.2,
+          "recall_at_k": -1.0,
+          "mrr": -0.5,
+          "latency_ms": -0.323,
+          "ranking_changed": true
+        }
+      }
+    },
+    {
+      "query": "What are the signs of controller lag in pitch response?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "flight_control_manual.txt",
+        "incident_review_notes.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.8,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 10.09,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.8,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.727,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.8,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.759,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.363,
+          "ranking_changed": false
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.331,
+          "ranking_changed": false
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.032,
+          "ranking_changed": false
+        }
+      }
+    },
+    {
+      "query": "Which incident involved noisy sensor inputs causing incorrect classification risk?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "incident_review_notes.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "incident_review_notes.txt",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 0.5,
+          "latency_ms": 9.418,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "flight_control_manual.txt",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.086,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "incident_review_notes.txt",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "flight_control_manual.txt",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 0.5,
+          "latency_ms": 8.865,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.5,
+          "latency_ms": -0.332,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.553,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": -0.5,
+          "latency_ms": -0.221,
+          "ranking_changed": true
+        }
+      }
+    },
+    {
+      "query": "What data should be compared when analyzing actuator deflection timing?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.6,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.643,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt",
+            "incident_review_notes.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.888,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "maintenance_discussion_log.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.435,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": -0.2,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.755,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": -0.2,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.208,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.547,
+          "ranking_changed": true
+        }
+      }
+    },
+    {
+      "query": "Where are vertical acceleration peaks used in review?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "incident_review_notes.txt",
+        "maintenance_discussion_log.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "maintenance_discussion_log.txt",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.852,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "maintenance_discussion_log.txt",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "Facilities Coordinator Intern_JD.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.874,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "maintenance_discussion_log.txt",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "Facilities Coordinator Intern_JD.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.569,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.022,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.717,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.695,
+          "ranking_changed": false
+        }
+      }
+    },
+    {
+      "query": "What conditions suggest an event should be escalated for root-cause review?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "Facilities Coordinator Intern_JD.pdf",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.6,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.48,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "flight_control_manual.txt",
+            "Facilities Coordinator Intern_JD.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.6,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.783,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "flight_control_manual.txt",
+            "Facilities Coordinator Intern_JD.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 11.046,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.303,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": -0.2,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 1.566,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": -0.2,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 1.263,
+          "ranking_changed": true
+        }
+      }
+    },
+    {
+      "query": "Which notes talk about turbulence-induced motion?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "maintenance_discussion_log.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "maintenance_discussion_log.txt",
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.032,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "maintenance_discussion_log.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.938,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "maintenance_discussion_log.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.923,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.094,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.891,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.985,
+          "ranking_changed": false
+        }
+      }
+    },
+    {
+      "query": "Which record describes autopilot correction with delayed pitch response?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "incident_review_notes.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.163,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.996,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.818,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.167,
+          "ranking_changed": false
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.655,
+          "ranking_changed": false
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.822,
+          "ranking_changed": false
+        }
+      }
+    },
+    {
+      "query": "What does the manual say about disturbance-driven oscillation?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "maintenance_discussion_log.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.232,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.938,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 10.082,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.294,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.85,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 1.144,
+          "ranking_changed": false
+        }
+      }
+    },
+    {
+      "query": "How can rate limit events be used during analysis?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "maintenance_discussion_log.txt",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.629,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.599,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "maintenance_discussion_log.txt",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "flight_control_manual.txt",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 0.3333,
+          "latency_ms": 9.335,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -1.03,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": -0.6667,
+          "latency_ms": -0.294,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": -0.6667,
+          "latency_ms": 0.736,
+          "ranking_changed": true
+        }
+      }
+    },
+    {
+      "query": "Which document asks for draft paragraph generation support?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "maintenance_discussion_log.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "maintenance_discussion_log.txt",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.788,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "maintenance_discussion_log.txt",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.393,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "maintenance_discussion_log.txt",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.103,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.395,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.685,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.29,
+          "ranking_changed": false
+        }
+      }
+    },
+    {
+      "query": "What indicates actuator response remained aligned with command signals?",
+      "query_type": "semantic",
+      "relevant_sources": [
+        "incident_review_notes.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt",
+            "maintenance_discussion_log.txt",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.226,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "incident_review_notes.txt",
+            "maintenance_discussion_log.txt",
+            "flight_control_manual.txt",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 9.296,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "incident_review_notes.txt",
+            "maintenance_discussion_log.txt",
+            "flight_control_manual.txt",
+            "incident_review_notes.txt",
+            "flight_control_manual.txt"
+          ],
+          "hit": true,
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.743,
+          "bm25_weight": 0.3,
+          "dense_weight": 0.7
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": 0.07,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.483,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.553,
+          "ranking_changed": true
+        }
+      }
+    },
+    {
+      "query": "What engineering standards should AI outputs be checked against?",
+      "query_type": "mixed",
+      "relevant_sources": [
+        "flight_control_manual.txt"
+      ],
+      "modes": {
+        "legacy_rrf": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.802,
+          "bm25_weight": null,
+          "dense_weight": null
+        },
+        "fixed": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.8,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        },
+        "adaptive": {
+          "retrieved_sources": [
+            "flight_control_manual.txt",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+            "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+            "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf"
+          ],
+          "hit": true,
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "latency_ms": 8.509,
+          "bm25_weight": 0.5,
+          "dense_weight": 0.5
+        }
+      },
+      "deltas": {
+        "fixed_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.002,
+          "ranking_changed": true
+        },
+        "adaptive_vs_legacy_rrf": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.293,
+          "ranking_changed": true
+        },
+        "adaptive_vs_fixed": {
+          "precision_at_k": 0.0,
+          "recall_at_k": 0.0,
+          "mrr": 0.0,
+          "latency_ms": -0.291,
+          "ranking_changed": false
+        }
+      }
+    }
+  ]
+}

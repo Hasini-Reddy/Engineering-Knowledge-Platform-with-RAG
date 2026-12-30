@@ -2,7 +2,7 @@
   {
     "document_id": "flight_control_manual",
     "source_filename": "flight_control_manual.txt",
-    "source_path": "C:\\Users\\KIIT0001\\Documents\\Codex\\2026-07-03\\https-ag-wd3-myworkdayjobs-com-en-2\\engineering-knowledge-rag\\data\\raw\\flight_control_manual.txt",
+    "source_path": "/Users/indracharan/Documents/MajorProject/Engineering-Knowledge-Platform-with-RAG/data/raw/flight_control_manual.txt",
     "source_type": "text",
     "page_count": null,
     "is_uploaded": false
@@ -10,7 +10,7 @@
   {
     "document_id": "incident_review_notes",
     "source_filename": "incident_review_notes.txt",
-    "source_path": "C:\\Users\\KIIT0001\\Documents\\Codex\\2026-07-03\\https-ag-wd3-myworkdayjobs-com-en-2\\engineering-knowledge-rag\\data\\raw\\incident_review_notes.txt",
+    "source_path": "/Users/indracharan/Documents/MajorProject/Engineering-Knowledge-Platform-with-RAG/data/raw/incident_review_notes.txt",
     "source_type": "text",
     "page_count": null,
     "is_uploaded": false
@@ -18,9 +18,33 @@
   {
     "document_id": "maintenance_discussion_log",
     "source_filename": "maintenance_discussion_log.txt",
-    "source_path": "C:\\Users\\KIIT0001\\Documents\\Codex\\2026-07-03\\https-ag-wd3-myworkdayjobs-com-en-2\\engineering-knowledge-rag\\data\\raw\\maintenance_discussion_log.txt",
+    "source_path": "/Users/indracharan/Documents/MajorProject/Engineering-Knowledge-Platform-with-RAG/data/raw/maintenance_discussion_log.txt",
     "source_type": "text",
     "page_count": null,
     "is_uploaded": false
+  },
+  {
+    "document_id": "Facilities_Coordinator_Intern_JD",
+    "source_filename": "Facilities Coordinator Intern_JD.pdf",
+    "source_path": "/Users/indracharan/Documents/MajorProject/Engineering-Knowledge-Platform-with-RAG/data/uploads/Facilities_Coordinator_Intern_JD.pdf",
+    "source_type": "pdf-extracted",
+    "page_count": 2,
+    "is_uploaded": true
+  },
+  {
+    "document_id": "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents",
+    "source_filename": "HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+    "source_path": "/Users/indracharan/Documents/MajorProject/Engineering-Knowledge-Platform-with-RAG/data/uploads/HINTs_Sensemaking_on_Large_Collections_of_Documents_With_Hypergraph_Visualization_and_INTelligent_Agents.pdf",
+    "source_type": "pdf-extracted",
+    "page_count": 15,
+    "is_uploaded": true
+  },
+  {
+    "document_id": "ICCA_RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval_Augmented_Generation_RAG",
+    "source_filename": "ICCA-RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval-Augmented_Generation_RAG.pdf",
+    "source_path": "/Users/indracharan/Documents/MajorProject/Engineering-Knowledge-Platform-with-RAG/data/uploads/ICCA_RAG_Intelligent_Customs_Clearance_Assistant_Using_Retrieval_Augmented_Generation_RAG.pdf",
+    "source_type": "pdf-extracted",
+    "page_count": 16,
+    "is_uploaded": true
   }
 ]

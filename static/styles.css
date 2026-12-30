@@ -119,6 +119,7 @@ h1 {
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
   backdrop-filter: blur(16px);
+  min-width: 0;
 }
 
 .metric-card {
@@ -163,12 +164,26 @@ h1 {
 
 .column {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-content: start;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .card {
   padding: 24px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.docs-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .section-heading {
@@ -176,7 +191,13 @@ h1 {
   justify-content: space-between;
   gap: 16px;
   align-items: flex-start;
+  flex-wrap: wrap;
   margin-bottom: 18px;
+}
+
+.section-heading > div {
+  flex: 1 1 180px;
+  min-width: 0;
 }
 
 .section-heading h2,
@@ -217,6 +238,59 @@ h1 {
 .drop-subtitle {
   margin: 8px 0 0;
   color: var(--muted);
+}
+
+.selected-files-panel {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+}
+
+.selected-files-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.selected-files-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.selected-file-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.selected-file-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.selected-file-meta strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove-file-btn {
+  flex-shrink: 0;
+  height: 32px;
+  font-size: 0.85rem;
 }
 
 .upload-actions,
@@ -350,7 +424,11 @@ button:hover,
 .documents-list,
 .document-viewer {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .citation-list {
@@ -367,6 +445,10 @@ button:hover,
   border-radius: 18px;
   padding: 14px 16px;
   background: rgba(255, 255, 255, 0.04);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .evidence-header,
@@ -374,7 +456,8 @@ button:hover,
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  align-items: flex-start;
+  align-items: center;
+  min-width: 0;
 }
 
 .evidence-item p,
@@ -401,25 +484,54 @@ button:hover,
 }
 
 .document-open {
+  display: block;
+  width: 100%;
+  max-width: 100%;
   background: none;
   border: 0;
   color: var(--ink);
-  padding: 0;
+  padding: 1px 0 1px 2px;
   height: auto;
-  justify-content: flex-start;
+  text-align: left;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .document-main {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.document-main .meta-line {
+  overflow-wrap: anywhere;
 }
 
 .document-actions {
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+  justify-content: center;
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.delete-doc {
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: #d85545;
+  border-color: rgba(216, 85, 69, 0.35);
+  background: rgba(216, 85, 69, 0.08);
+}
+
+.delete-doc:hover {
+  background: rgba(216, 85, 69, 0.16);
 }
 
 .progress-shell {
@@ -445,7 +557,7 @@ button:hover,
 
   .workspace,
   .results-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -458,10 +570,17 @@ button:hover,
   .section-heading,
   .upload-actions,
   .query-controls,
-  .document-item,
   .evidence-header {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .section-heading > div {
+    flex: 0 0 auto;
+  }
+
+  .document-item {
+    gap: 10px;
   }
 
   .metrics-grid {

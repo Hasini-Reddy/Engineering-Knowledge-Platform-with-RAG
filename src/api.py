@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import json
-from typing import Annotated
+from pathlib import Path
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
@@ -17,6 +18,7 @@ class AskRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=20)
     use_legacy_tfidf: bool = False
     conversation_id: str | None = None
+    retrieval_mode: Literal["legacy_rrf", "fixed", "adaptive"] | None = None
 
 
 class RebuildRequest(BaseModel):
@@ -66,12 +68,21 @@ def create_app() -> FastAPI:
     async def upload_documents(files: Annotated[list[UploadFile], File(...)]) -> dict:
         payloads: list[tuple[str, bytes]] = []
         for item in files:
-            if not item.filename or not item.filename.lower().endswith(".pdf"):
+            filename = Path(item.filename or "").name
+            if not filename or not filename.lower().endswith(".pdf"):
                 raise HTTPException(status_code=400, detail="Only PDF uploads are supported.")
-            payloads.append((item.filename, await item.read()))
+            content = await item.read()
+            if not content:
+                raise HTTPException(status_code=400, detail=f"Uploaded PDF '{filename}' is empty.")
+            payloads.append((filename, content))
         if not payloads:
             raise HTTPException(status_code=400, detail="No files were uploaded.")
-        return service.upload_documents(payloads)
+        try:
+            return service.upload_documents(payloads)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.post("/api/ask")
     def ask(request: AskRequest) -> dict:
@@ -132,8 +143,16 @@ def create_app() -> FastAPI:
 
     @app.post("/api/retrieve")
     def retrieve(request: AskRequest) -> dict:
+        items = service.retrieve_with_metadata(
+            request.question,
+            top_k=request.top_k,
+            conversation_context=service.conversations.build_context(request.conversation_id),
+            retrieval_mode=request.retrieval_mode,
+        )
         return {
             "question": request.question,
+            "retrieval_mode": items[0].get("retrieval_mode") if items else service._resolve_retrieval_mode(request.retrieval_mode),
+            "query_type": items[0].get("query_type") if items else None,
             "chunks": [
                 {
                     "chunk_id": item["chunk"].chunk_id,
@@ -142,15 +161,18 @@ def create_app() -> FastAPI:
                     "page_number": item["chunk"].page_number,
                     "text": item["chunk"].text,
                     "score": round(float(item.get("reranker_score", item.get("fused_score", 0.0))), 4),
+                    "fused_score": round(float(item.get("fused_score", 0.0)), 4),
                     "dense_score": round(float(item.get("dense_score", 0.0)), 4),
                     "bm25_score": round(float(item.get("bm25_score", 0.0)), 4),
+                    "normalized_dense_score": service._round_optional(item.get("normalized_dense_score")),
+                    "normalized_bm25_score": service._round_optional(item.get("normalized_bm25_score")),
+                    "dense_weight": service._round_optional(item.get("dense_weight")),
+                    "bm25_weight": service._round_optional(item.get("bm25_weight")),
+                    "query_type": item.get("query_type"),
+                    "retrieval_mode": item.get("retrieval_mode"),
                     "reranker_score": round(float(item.get("reranker_score", item.get("fused_score", 0.0))), 4),
                 }
-                for item in service.retrieve_with_metadata(
-                    request.question,
-                    top_k=request.top_k,
-                    conversation_context=service.conversations.build_context(request.conversation_id),
-                )
+                for item in items
             ],
         }
 

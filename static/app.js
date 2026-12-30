@@ -7,6 +7,10 @@ const state = {
 
 const dropzone = document.getElementById("dropzone");
 const pdfInput = document.getElementById("pdf-file");
+const selectedFilesPanel = document.getElementById("selected-files-panel");
+const selectedFilesCount = document.getElementById("selected-files-count");
+const selectedFilesList = document.getElementById("selected-files-list");
+const clearSelectedFilesButton = document.getElementById("clear-selected-files");
 const uploadButton = document.getElementById("upload-button");
 const uploadStatus = document.getElementById("upload-status");
 const uploadProgress = document.getElementById("upload-progress");
@@ -66,6 +70,21 @@ function formatScore(score) {
   return Number(score).toFixed(4);
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 1024) return `${bytes ?? 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 function renderMetrics(metrics, corpus) {
   metricDocuments.textContent = metrics.indexed_documents ?? corpus.documents ?? "-";
   metricChunks.textContent = metrics.total_chunks ?? corpus.chunks ?? "-";
@@ -82,8 +101,8 @@ function renderCitations(citations) {
     const li = document.createElement("li");
     li.className = "citation-item";
     li.innerHTML = `
-      <strong>[${citation.citation_number}] ${citation.source}</strong>
-      <span class="meta-line">chunk ${citation.chunk_id} | rerank ${formatScore(citation.reranker_score ?? citation.score)} | fused ${formatScore(citation.score)} | dense ${formatScore(citation.dense_score ?? 0)} | bm25 ${formatScore(citation.bm25_score ?? 0)} | page ${citation.page_number ?? "n/a"}</span>
+      <strong>[${citation.citation_number}] ${escapeHtml(citation.source)}</strong>
+      <span class="meta-line">chunk ${escapeHtml(citation.chunk_id)} | rerank ${formatScore(citation.reranker_score ?? citation.score)} | fused ${formatScore(citation.score)} | dense ${formatScore(citation.dense_score ?? 0)} | bm25 ${formatScore(citation.bm25_score ?? 0)} | page ${citation.page_number ?? "n/a"}</span>
     `;
     citationsList.appendChild(li);
   });
@@ -100,11 +119,11 @@ function renderEvidence(chunks) {
     card.className = "evidence-item";
     card.innerHTML = `
       <div class="evidence-header">
-        <strong>[${index + 1}] ${chunk.source}</strong>
+        <strong>[${index + 1}] ${escapeHtml(chunk.source)}</strong>
         <span class="badge">rerank ${formatScore(chunk.reranker_score ?? chunk.score)}</span>
       </div>
-      <span class="meta-line">${chunk.chunk_id} | fused ${formatScore(chunk.score)} | dense ${formatScore(chunk.dense_score ?? 0)} | bm25 ${formatScore(chunk.bm25_score ?? 0)} | page ${chunk.page_number ?? "n/a"} | ${chunk.document_id}</span>
-      <p>${chunk.text}</p>
+      <span class="meta-line">${escapeHtml(chunk.chunk_id)} | fused ${formatScore(chunk.score)} | dense ${formatScore(chunk.dense_score ?? 0)} | bm25 ${formatScore(chunk.bm25_score ?? 0)} | page ${chunk.page_number ?? "n/a"} | ${escapeHtml(chunk.document_id)}</span>
+      <p>${escapeHtml(chunk.text)}</p>
     `;
     evidenceList.appendChild(card);
   });
@@ -146,12 +165,12 @@ function renderDocuments(documents) {
     const uploadedBadge = doc.is_uploaded ? '<span class="badge badge-accent">uploaded</span>' : '<span class="badge">base</span>';
     item.innerHTML = `
       <div class="document-main">
-        <button class="document-open" type="button">${doc.source_filename}</button>
-        <span class="meta-line">${doc.chunk_count} chunks | ${doc.source_type}</span>
+        <button class="document-open" type="button" title="${escapeHtml(doc.source_filename)}">${escapeHtml(doc.source_filename)}</button>
+        <span class="meta-line">${doc.chunk_count} chunks | ${escapeHtml(doc.source_type)}${doc.page_count ? ` | ${doc.page_count} page(s)` : ""}</span>
       </div>
       <div class="document-actions">
         ${uploadedBadge}
-        ${doc.is_uploaded ? '<button class="ghost-inline delete-doc" type="button">Delete</button>' : ""}
+        ${doc.is_uploaded ? `<button class="ghost-inline delete-doc" type="button" aria-label="Delete ${escapeHtml(doc.source_filename)}">Delete</button>` : ""}
       </div>
     `;
 
@@ -170,9 +189,9 @@ function renderDocumentViewer(payload) {
     const card = document.createElement("article");
     card.className = "viewer-chunk";
     card.innerHTML = `
-      <strong>${chunk.source_filename}</strong>
-      <span class="meta-line">${chunk.chunk_id} | page ${chunk.page_number ?? "n/a"}</span>
-      <p>${chunk.text}</p>
+      <strong>${escapeHtml(chunk.source_filename)}</strong>
+      <span class="meta-line">${escapeHtml(chunk.chunk_id)} | page ${chunk.page_number ?? "n/a"}</span>
+      <p>${escapeHtml(chunk.text)}</p>
     `;
     documentViewer.appendChild(card);
   });
@@ -198,13 +217,86 @@ async function loadDashboard() {
   renderDocuments(docs.documents);
 }
 
-function selectFiles(files) {
-  state.selectedFiles = [...files].filter((file) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
+function renderSelectedFiles() {
+  selectedFilesList.innerHTML = "";
   if (!state.selectedFiles.length) {
-    setStatus("Choose one or more PDF files before uploading.", true);
+    selectedFilesPanel.classList.add("hidden");
     return;
   }
-  setStatus(`${state.selectedFiles.length} PDF file(s) ready for upload.`);
+  selectedFilesPanel.classList.remove("hidden");
+  selectedFilesCount.textContent = `${state.selectedFiles.length} PDF file(s) queued for upload`;
+  state.selectedFiles.forEach((file, index) => {
+    const li = document.createElement("li");
+    li.className = "selected-file-item";
+    li.innerHTML = `
+      <div class="selected-file-meta">
+        <strong>${escapeHtml(file.name)}</strong>
+        <span class="meta-line">${formatBytes(file.size)}</span>
+      </div>
+      <button class="ghost-inline remove-file-btn" type="button" aria-label="Remove ${escapeHtml(file.name)}">Remove</button>
+    `;
+    li.querySelector(".remove-file-btn").addEventListener("click", () => {
+      state.selectedFiles.splice(index, 1);
+      renderSelectedFiles();
+      if (state.selectedFiles.length) {
+        setStatus(`${state.selectedFiles.length} PDF file(s) ready for upload.`);
+      } else {
+        setStatus("Selection cleared.");
+      }
+    });
+    selectedFilesList.appendChild(li);
+  });
+}
+
+function selectFiles(files) {
+  const incoming = [...files];
+  const pdfs = incoming.filter((file) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
+  const ignoredCount = incoming.length - pdfs.length;
+
+  pdfInput.value = "";
+
+  if (!pdfs.length) {
+    setStatus("Choose one or more PDF files before uploading.", true);
+    renderSelectedFiles();
+    return;
+  }
+
+  const existingKeys = new Set(
+    state.selectedFiles.map((file) => `${file.name}::${file.size}::${file.lastModified}`)
+  );
+  let addedCount = 0;
+  let duplicateQueueCount = 0;
+  pdfs.forEach((file) => {
+    const key = `${file.name}::${file.size}::${file.lastModified}`;
+    if (existingKeys.has(key)) {
+      duplicateQueueCount += 1;
+      return;
+    }
+    existingKeys.add(key);
+    state.selectedFiles.push(file);
+    addedCount += 1;
+  });
+
+  renderSelectedFiles();
+
+  const notes = [`${state.selectedFiles.length} PDF file(s) ready for upload.`];
+  if (addedCount && state.selectedFiles.length > addedCount) {
+    notes.push(`Added ${addedCount}.`);
+  }
+  if (duplicateQueueCount) {
+    notes.push(`Skipped ${duplicateQueueCount} already-queued file(s).`);
+  }
+  if (ignoredCount) {
+    notes.push(`Ignored ${ignoredCount} non-PDF file(s).`);
+  }
+  setStatus(notes.join(" "));
+}
+
+function clearSelectedFiles() {
+  state.selectedFiles = [];
+  pdfInput.value = "";
+  renderSelectedFiles();
+  setStatus("Selection cleared.");
 }
 
 function uploadFilesWithProgress(files) {
@@ -234,7 +326,11 @@ function uploadFilesWithProgress(files) {
         }
       }
     };
-    xhr.onerror = () => reject(new Error("Upload failed because the backend was unreachable."));
+    xhr.onerror = () => {
+      uploadProgress.classList.add("hidden");
+      uploadProgressBar.style.width = "0%";
+      reject(new Error("Upload failed because the backend was unreachable."));
+    };
     xhr.send(formData);
   });
 }
@@ -245,13 +341,25 @@ async function handleUpload() {
     return;
   }
   uploadButton.disabled = true;
-  setStatus("Uploading PDFs, extracting text, and rebuilding the index...");
+  setStatus(`Uploading ${state.selectedFiles.length} PDF(s), extracting text, and rebuilding the index...`);
   try {
     const payload = await uploadFilesWithProgress(state.selectedFiles);
-    const uploadedCount = payload.uploaded.length;
-    const skipped = payload.skipped_duplicates.length;
-    setStatus(`Indexed ${uploadedCount} PDF(s). Skipped ${skipped} duplicate(s). The uploaded working set has been refreshed.`);
+    const uploadedNames = (payload.uploaded || []).map((item) => item.filename);
+    const skippedNames = payload.skipped_duplicates || [];
+    const parts = [];
+    if (uploadedNames.length) {
+      parts.push(`Indexed ${uploadedNames.length} PDF(s): ${uploadedNames.join(", ")}.`);
+    } else {
+      parts.push("No new PDFs were indexed.");
+    }
+    if (skippedNames.length) {
+      parts.push(`Skipped ${skippedNames.length} duplicate(s): ${skippedNames.join(", ")}.`);
+    }
+    parts.push("Existing documents were preserved.");
+    setStatus(parts.join(" "));
     state.selectedFiles = [];
+    pdfInput.value = "";
+    renderSelectedFiles();
     await loadDashboard();
   } catch (error) {
     setStatus(error.message, true);
@@ -457,18 +565,33 @@ async function clearConversation() {
   }
 }
 
+let dragDepth = 0;
+
 dropzone.addEventListener("click", () => pdfInput.click());
+dropzone.addEventListener("dragenter", (event) => {
+  event.preventDefault();
+  dragDepth += 1;
+  dropzone.classList.add("dropzone-active");
+});
 dropzone.addEventListener("dragover", (event) => {
   event.preventDefault();
   dropzone.classList.add("dropzone-active");
 });
-dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dropzone-active"));
+dropzone.addEventListener("dragleave", () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) {
+    dropzone.classList.remove("dropzone-active");
+  }
+});
 dropzone.addEventListener("drop", (event) => {
   event.preventDefault();
+  dragDepth = 0;
   dropzone.classList.remove("dropzone-active");
-  selectFiles(event.dataTransfer.files);
+  if (event.dataTransfer?.files?.length) {
+    selectFiles(event.dataTransfer.files);
+  }
 });
-dropzone.addEventListener("keypress", (event) => {
+dropzone.addEventListener("keydown", (event) => {
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
     pdfInput.click();
@@ -476,6 +599,7 @@ dropzone.addEventListener("keypress", (event) => {
 });
 
 pdfInput.addEventListener("change", (event) => selectFiles(event.target.files));
+clearSelectedFilesButton.addEventListener("click", clearSelectedFiles);
 uploadButton.addEventListener("click", handleUpload);
 askForm.addEventListener("submit", handleAsk);
 themeToggle.addEventListener("click", toggleTheme);

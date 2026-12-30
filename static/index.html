@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=3">
 </head>
 <body>
   <div class="mesh"></div>
@@ -59,14 +59,21 @@
           <div class="section-heading">
             <div>
               <h2>PDF ingestion and indexing</h2>
-              <p class="section-copy">Upload one or more PDFs. Each upload refreshes the uploaded working set, extracts pages, detects duplicates, and rebuilds the semantic index.</p>
+              <p class="section-copy">Upload one or more PDFs together or across separate sessions. Existing documents are preserved, pages are extracted separately, duplicates are skipped, and the FAISS and BM25 index is rebuilt.</p>
             </div>
             <span class="mono-tag">POST /api/upload-documents</span>
           </div>
-          <div id="dropzone" class="dropzone" tabindex="0">
-            <input id="pdf-file" type="file" accept="application/pdf" multiple hidden>
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Select or drop PDF files">
+            <input id="pdf-file" type="file" accept=".pdf,application/pdf" multiple hidden>
             <p class="drop-title">Drag and drop PDFs here</p>
-            <p class="drop-subtitle">or click to choose files from your machine</p>
+            <p class="drop-subtitle">or click to choose one or more PDF files from your machine</p>
+          </div>
+          <div id="selected-files-panel" class="selected-files-panel hidden">
+            <div class="selected-files-header">
+              <span id="selected-files-count" class="meta-line">0 files queued</span>
+              <button id="clear-selected-files" class="ghost-inline" type="button">Clear selection</button>
+            </div>
+            <ul id="selected-files-list" class="selected-files-list"></ul>
           </div>
           <div class="upload-actions">
             <button id="upload-button" type="button">Upload and rebuild index</button>
@@ -197,6 +204,6 @@
     </main>
   </div>
 
-  <script src="/app.js"></script>
+  <script src="/app.js?v=2"></script>
 </body>
 </html>

@@ -51,7 +51,7 @@ class SentenceTransformerEmbedder(BaseEmbedder):
         resolved_model_name = model_name or DEFAULT_SEMANTIC_MODEL
         self._model = SentenceTransformer(resolved_model_name, local_files_only=True)
         self.model_name = resolved_model_name
-        self.dimension = int(self._model.get_embedding_dimension())
+        self.dimension = int(self._model.get_sentence_embedding_dimension())
         logger.info("Loaded sentence-transformer model %s in %.2fs", resolved_model_name, time.perf_counter() - start)
 
     def encode(self, texts: Iterable[str]) -> np.ndarray:
