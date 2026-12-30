@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Iterable
 
 from config import AppConfig
 from models import ChunkRecord
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -58,11 +62,28 @@ class AnswerGenerator:
             try:
                 import ollama  # type: ignore
 
-                response = ollama.generate(model=self.config.llm_model, prompt=prompt)
-                text = str(response.get("response", "")).strip()
+                base_url = (self.config.ollama_base_url or "").strip().rstrip("/")
+                if base_url and base_url != "http://localhost:11434" and hasattr(ollama, "Client"):
+                    client = ollama.Client(host=base_url)
+                    response = client.generate(model=self.config.llm_model, prompt=prompt)
+                else:
+                    response = ollama.generate(model=self.config.llm_model, prompt=prompt)
+                raw_response = response.get("response") if hasattr(response, "get") else getattr(response, "response", "")
+                text = (str(raw_response) if raw_response is not None else "").strip()
                 if text:
                     return text, "ollama"
-            except Exception:
+                logger.warning(
+                    "Ollama returned an empty response (model=%s, prompt_chars=%d); falling back to extractive mode.",
+                    self.config.llm_model,
+                    len(prompt),
+                )
+            except Exception as exc:
+                logger.warning(
+                    "Ollama generation failed (model=%s, prompt_chars=%d): %s; falling back to extractive mode.",
+                    self.config.llm_model,
+                    len(prompt),
+                    exc,
+                )
                 return fallback_text, "extractive"
         return fallback_text, "extractive"
 

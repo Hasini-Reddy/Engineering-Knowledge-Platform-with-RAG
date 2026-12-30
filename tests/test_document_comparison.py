@@ -26,6 +26,7 @@ from document_analysis import (
     deduplicate_citations,
     detect_document_type,
     sanitize_prompt_text,
+    _snippet,
 )
 from rag_service import RAGService
 from verification import verify_answer
@@ -612,7 +613,537 @@ def test_filename_and_content_doc_type_and_prompt_sanitization(
     assert "39719" not in captured_prompts[0]
     assert "[47]" not in captured_prompts[0]
     assert "3) CONTEXT CONSTRUCTION" in captured_prompts[0]
+    # Simulated Ollama invalid markers remain visible & flagged.
     assert "[47]" in res["summary"]
     assert "[39719]" in res["summary"]
     assert res["citation_validation"]["all_citations_valid"] is False
     assert set(res["citation_validation"]["invalid_citations"]) == {47, 39719}
+
+
+def test_abstract_objective_priority_metadata_skip_and_conditional_prompt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = _make_config(tmp_path, llm_provider="ollama")
+    (config.uploaded_raw_dir / "structured_paper.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "structured_paper.pdf",
+                "source_path": str(config.uploads_dir / "structured_paper.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": "Received 4 January 2025, accepted 16 February 2025, date of publication 21 February 2025. Digital Object Identifier 10.1109/ACCESS.2025.3544408",
+                    },
+                    {
+                        "page_number": 1,
+                        "text": "ABSTRACT This paper proposes a document processing framework using semantic search, RAG, LLMs, and embeddings for legal customs clearance.",
+                    },
+                    {
+                        "page_number": 2,
+                        "text": "Methodology: architecture combines BM25 retrieval with FAISS vector search and experiment pipeline.",
+                    },
+                    {
+                        "page_number": 3,
+                        "text": "Findings: evaluation metrics achieved significant accuracy, precision, and recall improvements.",
+                    },
+                    {
+                        "page_number": 4,
+                        "text": "Limitations include OCR drawbacks and latency constraints under heavy load.",
+                    },
+                    {
+                        "page_number": 5,
+                        "text": "Conclusion: future directions will expand multilingual embeddings and retrieval.",
+                    },
+                    {
+                        "page_number": 9,
+                        "text": "3) CONTEXT CONSTRUCTION The primary objective of the prompt is formatting inputs inside the module.",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (config.uploaded_raw_dir / "peer_paper.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "peer_paper.pdf",
+                "source_path": str(config.uploads_dir / "peer_paper.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": "ABSTRACT We propose document processing with semantic search, RAG, LLMs, and embeddings for legal research exploration.",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    captured_prompts: list[str] = []
+
+    def fake_generate(model, prompt):
+        captured_prompts.append(prompt)
+        return {"response": "Document processing uses semantic search and RAG [1]."}
+
+    monkeypatch.setitem(sys.modules, "ollama", types.SimpleNamespace(generate=fake_generate))
+    service = RAGService(config)
+
+    s = service.summarize_document("structured_paper", top_k=6)
+    assert s is not None
+    # IEEE publication metadata header must NOT be chosen as citation [1].
+    assert "Received 4 January" not in s["summary"]
+    assert "ABSTRACT" in s["aspects"]["objectives"]["evidence"][0]["text"]
+    assert "prompt is formatting" not in s["aspects"]["objectives"]["evidence"][0]["text"]
+    # All 5 aspects populated -> prompt must NOT instruct appending 'Not specified' boilerplate.
+    assert captured_prompts
+    assert "do NOT add 'Not specified in the retrieved evidence.' boilerplate" in captured_prompts[0]
+
+    # When comparing two papers sharing technical concepts AND 'legal', report technical concepts and exclude 'legal'.
+    cmp_res = service.compare_documents(["structured_paper", "peer_paper"], top_k_per_doc=6)
+    assert cmp_res["citation_validation"]["all_citations_valid"] is True
+    sim_text = " ".join(cmp_res["similarities"]).lower()
+    assert "legal" not in sim_text
+    assert "semantic search" in sim_text
+    assert "document processing" in sim_text
+    assert "rag" in sim_text
+    assert "llms" in sim_text
+
+    # peer_paper is missing aspects -> comparison prompt keeps 'Not specified' instruction for missing aspects.
+    assert "If an applicable aspect is absent" in captured_prompts[-1]
+
+
+def test_bio_filter_disjoint_diffs_snippet_cleanup_and_late_headings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 1. Snippet cleanup rejoins hyphenated breaks, skips leading fragments, preserves original chunk text.
+    raw_frag = "al\n\nsemantic pipeline for stor-\n\nage optimization. These innovations improve customs clearance efficiency."
+    cleaned = _snippet(raw_frag, max_chars=240)
+    assert cleaned.startswith("These innovations improve customs clearance efficiency.")
+    assert "al semantic" not in cleaned
+
+    hyphen = _snippet("Optimizing stor-\n\nage and ver-\nsatility across large collections.", max_chars=240)
+    assert "storage" in hyphen
+    assert "versatility" in hyphen
+
+    # 2. Author bios/references excluded from conclusions; normal 'future research' discussion preserved.
+    config = _make_config(tmp_path, llm_provider="ollama")
+    (config.uploaded_raw_dir / "full_paper.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "full_paper.pdf",
+                "source_path": str(config.uploads_dir / "full_paper.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": "ABSTRACT This paper proposes hybrid retrieval using RAG, semantic search, and embeddings for customs clearance.",
+                    },
+                    {
+                        "page_number": 2,
+                        "text": "Early introduction discusses challenges and limitations of legacy manual systems in trade workflows.",
+                    },
+                    {
+                        "page_number": 8,
+                        "text": "Methodology: architecture integrates BM25 and FAISS vector search with an evaluation pipeline.",
+                    },
+                    {
+                        "page_number": 12,
+                        "text": "Findings: evaluation metrics achieved higher accuracy, precision, and recall on customs queries.",
+                    },
+                    {
+                        "page_number": 14,
+                        "text": "Limitations. First, real-time performance requires further optimization. Second, accuracy heavily depends on retrieval quality. Future work may integrate acknowledgements of uncertainty.",
+                    },
+                    {
+                        "page_number": 15,
+                        "text": "VI. CONCLUSION Future research will focus on optimizing retrieval efficiency and multilingual embeddings.",
+                    },
+                    {
+                        "page_number": 16,
+                        "text": "PANPAN QI was born in Jiangsu, China, in 2001. She received the Bachelor of Engineering degree. Her research interest includes image processing.",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (config.uploaded_raw_dir / "other_paper.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "other_paper.pdf",
+                "source_path": str(config.uploads_dir / "other_paper.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": "ABSTRACT We propose hypergraph sensemaking using RAG, semantic search, and embeddings for interactive visualization.",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (config.uploaded_raw_dir / "unrelated_jd.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "Facilities_JD.pdf",
+                "source_path": str(config.uploads_dir / "Facilities_JD.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": "Amazon is an Equal Opportunity Employer. Basic qualifications include B.Tech degree and work across shifts.",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    prompts: list[str] = []
+
+    def fake_generate(model, prompt):
+        prompts.append(prompt)
+        return {"response": ""}  # force extractive fallback so we verify deterministic similarity/diff output
+
+    monkeypatch.setitem(sys.modules, "ollama", types.SimpleNamespace(generate=fake_generate))
+    service = RAGService(config)
+
+    summary = service.summarize_document("full_paper", top_k=6)
+    assert summary is not None
+    # Bio chunk must NEVER appear in conclusions or summary citations.
+    assert all("PANPAN QI" not in c["source"] for c in summary["citations"])
+    assert "PANPAN QI" not in summary["summary"]
+    assert "was born in" not in summary["aspects"]["conclusions"]["summary"].lower()
+    # Explicit VI. CONCLUSION and Limitations. First... chunks preferred over page-2 intro.
+    assert "VI. CONCLUSION" in summary["aspects"]["conclusions"]["evidence"][0]["text"]
+    assert "requires further optimization" in summary["aspects"]["limitations"]["evidence"][0]["text"]
+    # Stored chunk text remains unmodified.
+    raw_stored = next(c.text for c in service.chunk_records if c.document_id == "full_paper" and "PANPAN QI" in c.text)
+    assert "was born in" in raw_stored
+
+    # Similarities and differences must be strictly mutually exclusive.
+    cmp_papers = service.compare_documents(["full_paper", "other_paper"], top_k_per_doc=6)
+    assert cmp_papers["citation_validation"]["all_citations_valid"] is True
+    sim_line = cmp_papers["similarities"][0].lower()
+    diff_text = " ".join(cmp_papers["differences"]).lower()
+    for term in ("rag", "semantic", "search", "embeddings"):
+        assert term in sim_line
+        assert f" {term}," not in diff_text and f" {term} [" not in diff_text
+
+    # Unrelated comparison prompt must forbid generic similarity claims in the introduction.
+    cmp_unrel = service.compare_documents(["full_paper", "unrelated_jd"], top_k_per_doc=6)
+    assert cmp_unrel["similarities"] == [NO_SIMILARITIES_MESSAGE]
+    assert "Do NOT open by claiming the documents share general similarities" in prompts[-1]
+
+
+def test_full_shared_set_exclusion_and_system_limitation_priority(tmp_path: Path) -> None:
+    config = _make_config(tmp_path)
+    # Create 2 papers sharing >6 priority domain concepts so `retrieval` falls outside the top-6 display cap,
+    # plus `ieee`/`reported` noise and a strength vs real-limitation pair mimicking ICCA-RAG -116 vs -119.
+    (config.uploaded_raw_dir / "sys_a.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "sys_a.pdf",
+                "source_path": str(config.uploads_dir / "sys_a.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": "ABSTRACT Using semantic search, document processing, entity linking, knowledge graph, hybrid retrieval, vector search, RAG, LLMs, and embeddings. Reported by IEEE.",
+                    },
+                    {
+                        "page_number": 14,
+                        "text": "This underscores retrieval augmentation in addressing the limitations of resource-constrained models. VI. CONCLUSION This study proposed a customs assistant.",
+                    },
+                    {
+                        "page_number": 14,
+                        "text": "tations. First, the real-time performance of the retrieval module requires further optimization. Second, accuracy heavily depends on the quality of retrieved content.",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (config.uploaded_raw_dir / "sys_b.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "sys_b.pdf",
+                "source_path": str(config.uploads_dir / "sys_b.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": "ABSTRACT We apply semantic search, document processing, entity linking, knowledge graph, hybrid retrieval, vector search, RAG, LLMs, embeddings, and retrieval for hypergraph sensemaking. Reported by IEEE.",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    service = RAGService(config)
+
+    # Own-system limitation chunk (`requires further optimization`) must beat strength statement (`addressing the limitations`).
+    summary_a = service.summarize_document("sys_a", top_k=6)
+    assert summary_a is not None
+    assert "requires further optimization" in summary_a["aspects"]["limitations"]["evidence"][0]["text"]
+    assert "addressing the limitations" not in summary_a["aspects"]["limitations"]["evidence"][0]["text"]
+
+    # `retrieval` is shared by both docs (even if outside top-6 displayed similarities) -> must NOT appear in differences.
+    # Generic publication terms `ieee` and `reported` must also be excluded from differences.
+    cmp_res = service.compare_documents(["sys_a", "sys_b"], top_k_per_doc=6)
+    assert cmp_res["citation_validation"]["all_citations_valid"] is True
+    diff_text = " ".join(cmp_res["differences"]).lower()
+    for excluded in ("retrieval", "ieee", "reported"):
+        assert f" {excluded}," not in diff_text
+        assert f" {excluded} [" not in diff_text
+        assert f": {excluded} " not in diff_text
+
+
+def test_ollama_comparison_prompt_includes_full_shared_concepts_and_reconciles_denial(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = _make_config(tmp_path, llm_provider="ollama")
+    (config.uploaded_raw_dir / "doc_one.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "doc_one.pdf",
+                "source_path": str(config.uploads_dir / "doc_one.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": (
+                            "ABSTRACT This paper studies semantic, embeddings, RAG, LLMs, vector, search, "
+                            "BM25, summarization, hallucination, and Retrieval-Augmented-Generation for "
+                            "hypergraph sensemaking visualizations."
+                        ),
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (config.uploaded_raw_dir / "doc_two.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "doc_two.pdf",
+                "source_path": str(config.uploads_dir / "doc_two.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": (
+                            "ABSTRACT We propose a customs clearance assistant using semantic, embeddings, "
+                            "RAG, LLMs, vector, search, BM25, summarization, hallucination, and retrieval "
+                            "for multimodal tariff processing."
+                        ),
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    prompts: list[str] = []
+
+    def fake_ollama_deny(model: str, prompt: str) -> dict[str, str]:
+        prompts.append(prompt)
+        return {
+            "response": (
+                "### Similarities\n"
+                "No meaningful content similarities were identified in the retrieved evidence.\n\n"
+                "### Differences\n"
+                "doc_one.pdf focuses on hypergraph sensemaking [1], while doc_two.pdf focuses on customs clearance [2]."
+            )
+        }
+
+    monkeypatch.setitem(sys.modules, "ollama", types.SimpleNamespace(generate=fake_ollama_deny))
+    service = RAGService(config)
+
+    res = service.compare_documents(["doc_one", "doc_two"], top_k_per_doc=6)
+    assert res["generation_mode"] == "ollama"
+    assert res["citation_validation"]["all_citations_valid"] is True
+
+    compare_prompt = prompts[-1]
+    assert "Verified Shared Technical Concepts" in compare_prompt
+    assert f"Do NOT write '{NO_SIMILARITIES_MESSAGE}'" in compare_prompt
+    assert "Keep document-specific differences strictly separate" in compare_prompt
+    # Verify concepts BOTH inside AND outside the top-6 display list appear with supporting citations.
+    for concept in ("semantic", "embeddings", "RAG", "LLMs", "vector", "search", "BM25", "summarization", "hallucination", "retrieval"):
+        assert f"- {concept}:" in compare_prompt
+    assert "doc_one.pdf [" in compare_prompt
+    assert "doc_two.pdf [" in compare_prompt
+    # Distinct-terms block must exclude shared technical concepts.
+    distinct_block = compare_prompt.split("Document-Specific Distinct Terms")[1].split("Retrieved Evidence:")[0].lower()
+    for shared in ("retrieval", "semantic", "embeddings", "rag", "llms", "vector", "search", "bm25", "summarization", "hallucination"):
+        assert f" {shared}," not in distinct_block
+        assert f": {shared}" not in distinct_block
+    # False denial from Ollama must be reconciled to agree with the verified extractive similarities.
+    assert NO_SIMILARITIES_MESSAGE not in res["comparison_summary"]
+    assert res["similarities"][0] in res["comparison_summary"]
+    assert "hypergraph sensemaking" in res["comparison_summary"]
+    assert "customs clearance" in res["comparison_summary"]
+
+
+def test_ollama_comparison_preserves_no_similarity_for_unrelated_documents(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = _make_config(tmp_path, llm_provider="ollama")
+    (config.uploaded_raw_dir / "research_doc.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "research_doc.pdf",
+                "source_path": str(config.uploads_dir / "research_doc.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": (
+                            "ABSTRACT We present hypergraph sensemaking with LLMs, embeddings, and "
+                            "vector search for interactive corpus exploration. Methodology and references included."
+                        ),
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (config.uploaded_raw_dir / "coord_jd.json").write_text(
+        json.dumps(
+            {
+                "source_filename": "Facilities Coordinator Intern_JD.pdf",
+                "source_path": str(config.uploads_dir / "Facilities Coordinator Intern_JD.pdf"),
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "text": (
+                            "Amazon is an Equal Opportunity Employer. Basic qualifications include a bachelor's degree "
+                            "and work across shifts. Responsibilities include maintaining warehouse logs and vendor orders."
+                        ),
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    prompts: list[str] = []
+
+    def fake_ollama_unrelated(model: str, prompt: str) -> dict[str, str]:
+        prompts.append(prompt)
+        return {
+            "response": (
+                f"### Similarities\n{NO_SIMILARITIES_MESSAGE}\n\n"
+                "### Differences\nresearch_doc.pdf is a research paper [1]; Facilities Coordinator Intern_JD.pdf is a job description [2]."
+            )
+        }
+
+    monkeypatch.setitem(sys.modules, "ollama", types.SimpleNamespace(generate=fake_ollama_unrelated))
+    service = RAGService(config)
+
+    res = service.compare_documents(["research_doc", "coord_jd"], top_k_per_doc=6)
+    assert res["generation_mode"] == "ollama"
+    assert res["similarities"] == [NO_SIMILARITIES_MESSAGE]
+    assert NO_SIMILARITIES_MESSAGE in res["comparison_summary"]
+    assert res["citation_validation"]["all_citations_valid"] is True
+
+    compare_prompt = prompts[-1]
+    assert "Verified Shared Technical Concepts" not in compare_prompt
+    assert f"state explicitly: '{NO_SIMILARITIES_MESSAGE}'" in compare_prompt
+    assert "Do NOT open by claiming the documents share general similarities" in compare_prompt
+
+
+def test_compare_documents_uses_ollama_when_available_and_logs_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    service = RAGService(_make_config(tmp_path, llm_provider="ollama"))
+    calls: list[tuple[str, int]] = []
+
+    def fake_ollama_ok(model: str, prompt: str) -> dict[str, str]:
+        calls.append((model, len(prompt)))
+        return {
+            "response": (
+                "### Similarities\n"
+                "Both papers use BM25 and retrieval [1] [2].\n\n"
+                "### Differences\n"
+                "paper_alpha.pdf evaluates latency [3], while paper_beta.pdf targets customs clearance [2]."
+            )
+        }
+
+    monkeypatch.setitem(sys.modules, "ollama", types.SimpleNamespace(generate=fake_ollama_ok))
+    ok_res = service.compare_documents(["paper_alpha", "paper_beta"], top_k_per_doc=6)
+    assert ok_res["generation_mode"] == "ollama"
+    assert all(doc["generation_mode"] == "ollama" for doc in ok_res["documents"])
+    assert len(calls) == 3  # 2 summaries + 1 comparison synthesis
+    assert all(model == "gemma3:4b" for model, _ in calls)
+    assert ok_res["citation_validation"]["all_citations_valid"] is True
+
+    # Empty or None response -> logs warning and falls back to extractive mode (never returns literal "None").
+    caplog.clear()
+    monkeypatch.setitem(
+        sys.modules,
+        "ollama",
+        types.SimpleNamespace(generate=lambda model, prompt: {"response": None}),
+    )
+    with caplog.at_level("WARNING"):
+        none_res = service.compare_documents(["paper_alpha", "paper_beta"], top_k_per_doc=4)
+    assert none_res["generation_mode"] == "extractive"
+    assert none_res["comparison_summary"] != "None"
+    assert any("empty response" in rec.message for rec in caplog.records)
+
+    # Exception only on comparison call (both summaries succeed) -> summaries stay "ollama", comparison falls back.
+    caplog.clear()
+    call_idx = {"n": 0}
+
+    def fake_compare_fail(model: str, prompt: str) -> dict[str, str]:
+        call_idx["n"] += 1
+        if call_idx["n"] <= 2:
+            return {"response": "Summary grounded in retrieved evidence [1]."}
+        raise RuntimeError("context length exceeded")
+
+    monkeypatch.setitem(sys.modules, "ollama", types.SimpleNamespace(generate=fake_compare_fail))
+    with caplog.at_level("WARNING"):
+        partial_res = service.compare_documents(["paper_alpha", "paper_beta"], top_k_per_doc=4)
+    assert [doc["generation_mode"] for doc in partial_res["documents"]] == ["ollama", "ollama"]
+    assert partial_res["generation_mode"] == "extractive"
+    assert any("context length exceeded" in rec.message for rec in caplog.records)
+
+
+def test_large_comparison_prompt_compacts_headers_and_preserves_citations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = _make_config(tmp_path, llm_provider="ollama")
+    long_name_a = "Very_Long_Research_Paper_Title_One_For_Testing_Prompt_Compaction_Alpha.pdf"
+    long_name_b = "Very_Long_Research_Paper_Title_Two_For_Testing_Prompt_Compaction_Beta.pdf"
+    filler = " ".join(f"Technical evaluation sentence number {i} discusses embeddings and RAG." for i in range(18))
+    (config.uploaded_raw_dir / "long_a.json").write_text(
+        json.dumps(
+            {
+                "source_filename": long_name_a,
+                "source_path": str(config.uploads_dir / long_name_a),
+                "pages": [{"page_number": p, "text": f"Objective {p}: {filler}"} for p in range(1, 9)],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (config.uploaded_raw_dir / "long_b.json").write_text(
+        json.dumps(
+            {
+                "source_filename": long_name_b,
+                "source_path": str(config.uploads_dir / long_name_b),
+                "pages": [{"page_number": p, "text": f"Methodology {p}: {filler}"} for p in range(1, 9)],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    prompts: list[str] = []
+
+    def capture(model: str, prompt: str) -> dict[str, str]:
+        prompts.append(prompt)
+        return {"response": "Grounded comparison acknowledging embeddings and RAG [1] [2]."}
+
+    monkeypatch.setitem(sys.modules, "ollama", types.SimpleNamespace(generate=capture))
+    service = RAGService(config)
+    res = service.compare_documents(["long_a", "long_b"], top_k_per_doc=6)
+    assert res["generation_mode"] == "ollama"
+    compare_prompt = prompts[-1]
+    assert f"D1={long_name_a}" in compare_prompt
+    assert f"D2={long_name_b}" in compare_prompt
+    assert "document_id=" not in compare_prompt
+    # Every unified citation marker [1]..[N] must be present in the compacted prompt.
+    for idx in range(1, res["prompt_chunk_count"] + 1):
+        assert f"[{idx}] " in compare_prompt
